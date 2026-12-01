@@ -407,6 +407,33 @@ textarea.in{min-height:76px; resize:vertical}
 .present .pclose{position:absolute; top:10px; right:max(10px,env(safe-area-inset-right,0px)); width:40px; height:40px; border-radius:50%; border:0; background:rgba(255,255,255,.16); color:#fff; display:grid; place-items:center; z-index:1}
 .present .pclose svg{width:20px; height:20px}
 .present .pfoot{flex:none; border-top:1px solid var(--line); padding:10px var(--gr) 12px var(--gl); display:flex; flex-direction:column; gap:8px; background:#fff}
+.cform{display:flex; flex-direction:column; gap:10px}
+.cf{display:flex; flex-direction:column; gap:5px; min-width:0}
+.cf>span{font-size:12.5px; font-weight:700; flex:none}
+.cf .in{height:50px; padding:8px 13px; font-size:17px}
+.cf .seg{min-height:46px}
+.cfrow{display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:10px}
+/* fiche "Nouveau client" : le formulaire occupe toute la hauteur de l'écran, d'un seul tenant */
+.scr>.cform.fill{flex:1 1 auto; min-height:0}
+.cform.fill>.cf,.cform.fill>.cfrow{flex:1 1 0; min-height:44px; max-height:104px}
+.cform.fill .in{min-height:24px; padding-block:2px}
+.cform.fill .cfrow .cf{height:100%}
+.cform.fill .in,.cform.fill .seg{flex:1 1 auto; height:auto; min-height:34px}
+.cform.fill .seg button{min-height:0; height:100%; font-size:15px}
+/* page du devis resserrée */
+.prest.sm{gap:6px}
+.prest.sm .pbtn{min-height:0; flex-direction:row; align-items:center; justify-content:space-between; gap:6px; padding:8px 10px}
+.prest.sm .pbtn span{font-size:11.5px; line-height:1.25}
+.prest.sm .pbtn b{font-size:13px}
+.prest.sm .pbtn strong{font-size:16px; margin:0; white-space:nowrap}
+.trio{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px}
+.trio .btn{padding:6px 4px; font-size:14px; gap:6px; min-height:42px}
+.trio .btn svg{width:17px; height:17px}
+.footrow{display:flex; gap:8px}
+.footrow .btn{min-height:50px}
+.footrow .btn:first-child{flex:1}
+.footrow .btn.ghost{width:auto; padding-inline:14px; font-size:15px}
+.dd summary{min-height:44px}
 .role,.demo{display:none}
 </style>
 
@@ -507,7 +534,7 @@ const curObs=()=>S.view==='attc'?dossier().att.obs:dossier().obs;
 const mkAtt=d=>{ d.att.k='simple'; d.att.at=new Date(); d.att.obs={motifs:[...d.obs.motifs],trav:[...d.obs.trav],txt:d.obs.txt}; };
 function obsBlock(o,title){ const L=obsLines(o);
   const dd=(k,lab,items,sel,act)=>`<details class="dd" data-dd="${k}" ${S.dd[k]?'open':''}><summary><span>${lab}</span><span class="row"><span class="chip ${sel.length?'':'off'}">${sel.length?sel.length+' choisi'+(sel.length>1?'s':''):'Choisir'}</span><span class="chev">${I.chev}</span></span></summary>${items.map(([v,x])=>`<button class="ddrow" data-a="${act}" data-v="${v}" aria-pressed="${sel.includes(v)}"><span class="ck">${I.ok}</span><span>${x}</span></button>`).join('')}</details>`;
-  return `<div class="col"><b style="font-size:16.5px">${title}</b>${dd('t','Travaux',TRAVAUX.map((x,i)=>[i,x]),o.trav,'obsT')}${dd('m','Motifs',MOTIFS.map(m=>[m[0],m[1]]),o.motifs,'obsM')}
+  return `<div class="col"><b style="font-size:15px">${title}</b>${dd('t','Travaux',TRAVAUX.map((x,i)=>[i,x]),o.trav,'obsT')}${dd('m','Motifs',MOTIFS.map(m=>[m[0],m[1]]),o.motifs,'obsM')}
    ${L.length?`<div class="obsprev">${L.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
    <label class="field"><span>Autre précision (facultatif)</span><textarea class="in" id="obs-txt" data-f="d.obs" style="min-height:56px" placeholder="Exemple : porte palière bois, serrure 3 points en applique">${esc(o.txt)}</textarea></label></div>`; }
 const obsRead=d=>{ const L=obsLines(d.obs); return L.length?`<div class="card"><b>Observations et travaux</b><div class="obsprev">${L.map(x=>`<span>${esc(x)}</span>`).join('')}</div></div>`:''; };
@@ -557,7 +584,7 @@ const S={chMode:'w',chSel:{w:4,m:5},role:'boss',online:true,view:'home',stack:[]
   {id:'c3',nom:'Mme Petit',tel:'06 00 00 00 03',email:'petit@exemple.fr',adr:'8 allée de la Démo',cp:'92100',ville:'Boulogne-Billancourt',src:'Site internet'}],
  dossiers:[], reqs:[
   {k:'site',t:'Demande du site internet',m:'Porte claquée, porte simple',c:{nom:'M. Bernard',tel:'06 00 00 00 04',email:'bernard@exemple.fr',adr:'5 rue du Test',cp:'75015',ville:'Paris',src:'Site internet'}},
-  {k:'tel',t:'Appel reçu',m:'Coordonnées dictées pendant l’appel',c:{nom:'Mme Leroy',tel:'06 00 00 00 05',email:'',adr:'21 boulevard de l’Essai',cp:'93100',ville:'Montreuil',src:'Appel'}}]};
+  {k:'tel',t:'Appel reçu',m:'Coordonnées dictées pendant l’appel',c:{nom:'Mme Leroy',tel:'06 00 00 00 05',email:'',emails:[],etage:'',porte:'',bat:'',code:'',inter:'',adr:'21 boulevard de l’Essai',cp:'93100',ville:'Montreuil',src:'Appel'}}]};
 const prestLine=(k,zone,soir)=>{const p=PREST.find(x=>x.k===k); return {kind:'presta',key:k,label:p.t+' — '+p.s.toLowerCase(),detail:'Déplacement et main-d’œuvre compris',qty:1,pu:prixP(p,zone,soir)}};
 S.dossiers.push(
  {id:'d1',cid:'c1',zone:'paris',soir:false,lines:[prestLine('claq-s','paris',false)],devNo:'D-2026-0001',devAt:today,sig1:exSig(1),sig1At:today,avant:[exPhoto('Avant',true)],apres:[exPhoto('Après',false)],notes:'',sig2:exSig(2),sig2At:today,factNo:'F-2026-0001',pay:{m:'Carte, Tap to Pay SumUp',at:today},att:{k:'perte',m:[3]},sent:true,step:7,urg:true,recu:true},
@@ -572,11 +599,22 @@ S.dossiers.push({id:'d0',cid:'c4',zone:'pc',soir:false,lines:[prestLine('cle-b',
 S.nDev=3; S.nFac=2;
 S.dd={t:false,m:false};
 S.dossiers.forEach(d=>{ d.obs={motifs:d.id==='d1'?['perte']:[],trav:d.id==='d1'?[0]:d.lines.length?[1]:[],txt:''}; d.att.m=[]; if(d.att.k) mkAtt(d); });
+Object.assign(S.clients.find(c=>c.id==='c2'),{etage:'2',porte:'droite',bat:'A',code:'45B12',inter:'Durand'});
 S.dossiers.forEach(d=>d.ac={on:d.id!=='d1',mode:'pct',val:30,m:'Carte bancaire',paidAt:null,paid:0});
 const client=id=>S.clients.find(c=>c.id===id);
 const dossier=()=>S.dossiers.find(d=>d.id===S.did);
-const total=d=>d.lines.reduce((s,l)=>s+(l.pu==null?0:l.pu*l.qty),0);
-const missing=d=>d.lines.some(l=>l.pu==null);
+/* Une ligne est soit au tarif TTC du site (prestations d'ouverture), soit saisie en prix HT avec son taux de TVA et sa remise, comme dans l'appli actuelle de Dylan. */
+const r2=n=>Math.round((n+Number.EPSILON)*100)/100;
+const noPrice=l=>l.ht==null&&l.pu==null;
+const lineHT=l=>l.ht!=null?r2(l.ht*l.qty*(1-(l.rem||0)/100)):l.pu==null?0:r2(l.pu*l.qty/(1+(l.tva??10)/100));
+const lineTTC=l=>l.ht!=null?r2(lineHT(l)*(1+l.tva/100)):l.pu==null?0:r2(l.pu*l.qty);
+const total=d=>r2(d.lines.reduce((s,l)=>s+lineTTC(l),0));
+const totalHT=d=>r2(d.lines.reduce((s,l)=>s+lineHT(l),0));
+const tvaBy=d=>{ const m={}; d.lines.forEach(l=>{ const k=l.tva??10; m[k]=r2((m[k]||0)+lineTTC(l)-lineHT(l)); }); return Object.entries(m).filter(x=>x[1]); };
+const pct=r=>String(r).replace('.',',')+' %';
+const lineMeta=l=>l.ht!=null?`${l.qty} × ${eur(l.ht)} HT · TVA ${pct(l.tva)}${l.rem?' · remise '+pct(l.rem):''}`:(l.detail||'');
+const first=s=>String(s).split('\n')[0];
+const missing=d=>d.lines.some(noPrice);
 const statut=d=>d.sent&&(d.pay||!d.factNo)?['Terminé','']:d.sent?['Attente de règlement','wait']:d.pay?['Payé','']:d.factNo?['Facture à encaisser','wait']:d.sig1?['Devis signé','']:d.devNo?[d.devSent?'Devis envoyé':'À faire signer','wait']:d.cid&&d.acc!=='ok'?(d.tech?['Attente du technicien','wait']:['À attribuer','todo']):['Brouillon','off'];
 
 /* ---------- Navigation ---------- */
@@ -657,13 +695,13 @@ V.home=()=>{ if(S.role==='tech') return techHome();
   <label class="search">${I.search}<input id="q" placeholder="Nom, ville, téléphone" value="${esc(S.q)}" data-f="q" aria-label="Chercher un client"></label>
   <div class="row between"><span class="label">${pl(S.clients.length,'client')} ${exTag}</span><span class="label">Montant</span></div>
   <div class="list flat" id="res">${homeClients(fltC())}</div>`}; };
-V.newc=()=>({title:'Nouveau client',back:true,html:`<div class="h2">Nouveau client</div><button class="btn ghost sm" data-a="fillEx">Remplir avec un client exemple</button>${clientForm(S.form)}`,foot:`<button class="btn" data-a="saveC">Enregistrer le client</button>`});
+V.newc=()=>({title:'Nouveau client',back:true,html:`${clientForm(S.form,true)}`,foot:`<button class="btn" data-a="saveC">Enregistrer le client</button>`});
 V.attc=()=>{ const d=dossier(); return {title:'Attestation',back:true,html:`<div class="h2">Attestation</div><div class="note">Générée à partir de la facture${d.factNo?' '+esc(d.factNo):''}. Tu peux cocher ou décocher des mentions : la facture, elle, ne change pas.</div>${obsBlock(d.att.obs,'Mentions de l’attestation')}<div class="label">Aperçu</div>${paper(d,'att')}`,foot:`<button class="btn" data-a="attMail">${I.send} Envoyer l’attestation par e-mail</button><button class="btn ghost" data-a="attSave">Enregistrer et revenir</button>`}; };
 
 V.client=()=>{ const c=client(S.cidV), D=cDos(c.id), docs=docsOf().filter(x=>x.d.cid===c.id), amt=D.reduce((s,d)=>s+total(d),0), du=D.filter(d=>d.factNo&&!d.pay).reduce((s,d)=>s+due(d),0);
   const act=(a,ico,t,m)=>`<button class="item" data-a="${a}" data-v="${c.id}"><span class="ic" style="background:var(--tint)">${ico}</span><span><b>${t}</b><span class="m">${m}</span></span><span class="chev">${I.chev}</span></button>`;
   return {title:'Dossier client',back:true,html:`<div class="card"><div class="row between"><b class="h2" style="font-size:23px">${esc(c.nom)}</b>${exTag}</div>
-    <div class="small">${esc(c.adr)}, ${esc(c.cp)} ${esc(c.ville)}</div><div class="small">${esc(c.tel)}${c.email?' · '+esc(c.email):''}</div>
+    <div class="small">${esc(c.adr)}, ${esc(c.cp)} ${esc(c.ville)}</div><div class="small">${esc(c.tel)}${c.email?' · '+esc(c.email):''}</div>${accAll(c).length?`<div class="small">${esc(accAll(c).join(' · '))}</div>`:''}
     <div class="row" style="flex-wrap:wrap;gap:6px"><span class="chip ${c.type==='soc'?'wait':'off'}">${c.type==='soc'?'Société':'Particulier'}</span><span class="chip off">Origine : ${esc(c.src)}</span></div>
     <div class="psub" style="padding:0;font-size:14.5px"><span>Montant des documents</span><span>${D.some(d=>d.lines.length)?eur(amt):'—'}</span>${du?`<span>Reste à encaisser</span><span style="color:var(--warn)">${eur(du)}</span>`:''}</div></div>
     <div class="label">Créer un document</div>
@@ -692,6 +730,12 @@ function waitHtml(d){ if(!d.wait) return '<span class="chip wait">À encaisser</
   return `<span class="chip wait">En attente de règlement</span><div class="small" style="margin-top:7px">Facture non acquittée. À régler par virement ${d.wait.terms?'avant le '+fdate(d.wait.due):'à réception'}.<br>IBAN : ${TODO('à compléter')}${soc?'<br>Pénalités de retard et indemnité de recouvrement : mentions '+TODO('à compléter'):''}</div>`; }
 function unpaidBanner(){ const U=unpaid(); if(!U.length) return ''; const L=U.filter(d=>late(d)>0).length;
   return `<button class="item" data-a="nav" data-v="unpaid"><span class="ic" style="background:var(--warn-soft);color:var(--warn)">${I.alert}</span><span><b>${pl(U.length,'facture')} non payée${U.length>1?'s':''}</b><span class="m">${eur(U.reduce((s,d)=>s+due(d),0))} à encaisser${L?' · '+L+' en retard':''}</span></span><span class="chev">${I.chev}</span></button>`; }
+const accBits=c=>[c.bat&&'Bât. / esc. '+c.bat,c.etage&&'Étage '+c.etage,c.porte&&'Porte '+c.porte].filter(Boolean);
+const accAll=c=>[...accBits(c),c.code&&'Code '+c.code,c.inter&&'Interphone '+c.inter].filter(Boolean);
+function accessLine(c){ const A=accAll(c);
+  return `<details class="dd" data-dd="x" ${S.dd.x?'open':''}><summary><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Accès${accBits(c).length?' · '+esc(accBits(c).join(' · ')):''}</span><span class="chev">${I.chev}</span></summary><div class="small" style="padding-bottom:12px;line-height:1.6">${esc(c.adr)}, ${esc(c.cp)} ${esc(c.ville)}<br>${esc(c.tel)}${A.length?'<br><b>'+esc(A.join(' · '))+'</b>':'<br>Pas d’étage ni de code sur la fiche.'}</div></details>`; }
+function accessCard(c){ const R=[['Bâtiment / escalier',c.bat],['Étage',c.etage],['Porte',c.porte],['Code d’entrée',c.code],['Interphone',c.inter]].filter(x=>x[1]);
+  return `<div class="card"><div class="row between"><b>Accès chez le client</b><span class="chip off">${esc(c.tel)}</span></div><div class="small">${esc(c.adr)}, ${esc(c.cp)} ${esc(c.ville)}</div>${R.length?`<div class="psub" style="padding:0;font-size:14.5px">${R.map(x=>`<span class="muted">${x[0]}</span><span>${esc(x[1])}</span>`).join('')}</div>`:'<div class="note">Pas d’étage ni de code renseignés sur la fiche.</div>'}</div>`; }
 const TODO=t=>`<span class="todo">${t}</span>`;
 function phead(t,no){ return `<div class="ph"><div class="phtop"><img src="logo-main.png" alt="Dylan Locksmith"><div class="dt" style="${t.length>8?'font-size:19px':''}">${t}<small>${no||''}</small></div></div><div class="phbar"><span>Le réflexe de confiance</span><span>Artisan serrurier · Paris et Île-de-France</span></div><div class="phinfo">06 98 27 38 98 · contact@dylanlocksmith.fr · www.dylanlocksmith.fr<br>Adresse, SIRET, assurance : ${TODO('à compléter')}</div></div>`; }
 const MODES=['Carte bancaire','Virement','Espèces','Cofidis Pay'];
@@ -701,16 +745,16 @@ function pac(d,k){ const a=d.ac, amt=acAmt(d); if(!a||!a.on||!amt) return ''; if
   return a.paidAt?`<div class="psub"><span>Acompte reçu le ${fdate(a.paidAt)} · ${esc(a.m)}</span><span>− ${eur(amt)}</span><span><b>Reste à payer</b></span><span>${eur(due(d))}</span></div>`:''; }
 function acBlock(d){ const a=d.ac, t=total(d), amt=acAmt(d);
   if(a.paidAt) return `<div class="card"><div class="row between"><b>Acompte reçu</b><span class="num">${eur(amt)}</span></div><div><span class="chip">${I.ok} ${esc(a.m)} · ${fdate(a.paidAt)} (simulé)</span></div><div class="row between small"><span class="muted">Reste à payer à la fin</span><b>${eur(t-amt)}</b></div></div>`;
-  return `<div class="card"><label class="check" style="padding:0"><input type="checkbox" id="ac-on" data-ac="on" ${a.on?'checked':''}><span><b>Acompte</b><br><span class="small muted">30 % proposés automatiquement, jamais moins</span></span></label>
+  return `<details class="dd" data-dd="a" ${S.dd.a||d.sig1?'open':''}><summary><span>Acompte</span><span class="row"><span class="chip ${a.on&&amt?'':'off'}">${a.on?(amt?eur(amt):'30 %'):'Sans acompte'}</span><span class="chev">${I.chev}</span></span></summary><div class="col" style="padding-bottom:13px"><label class="check" style="padding:0"><input type="checkbox" id="ac-on" data-ac="on" ${a.on?'checked':''}><span><b>Acompte</b><br><span class="small muted">30 % proposés automatiquement, jamais moins</span></span></label>
    ${a.on?`<div class="row"><div class="seg" style="flex:none;width:112px" role="group" aria-label="Acompte en pourcentage ou en euros"><button data-a="acMode" data-v="pct" aria-pressed="${a.mode==='pct'}">%</button><button data-a="acMode" data-v="eur" aria-pressed="${a.mode==='eur'}">€</button></div><input class="in" id="ac-val" data-ac="val" inputmode="decimal" value="${String(a.val).replace('.',',')}" aria-label="Acompte en ${a.mode==='pct'?'pourcentage':'euros'}"></div>
    <div class="row between small"><span class="muted">Acompte</span><b>${eur(amt)}</b></div><div class="row between small"><span class="muted">Solde à la fin de l’intervention</span><b>${eur(t-amt)}</b></div>
    <div class="label">Mode de règlement</div><div class="chips">${MODES.map(m=>`<button data-a="acM" data-v="${m}" aria-pressed="${a.m===m}">${m}</button>`).join('')}</div>
-   ${d.sig1?`<button class="btn sm" data-a="acPay" ${amt?'':'disabled'}>Encaisser l’acompte de ${eur(amt)} (simulé)</button>`:'<div class="note">L’acompte s’encaisse une fois le devis signé. Tu peux aussi le régler plus tard en revenant sur le devis : la signature du client reste en place.</div>'}`:'<div class="note">Pas d’acompte pour l’instant. Tu peux l’ajouter plus tard, même après la signature.</div>'}</div>`; }
-function plines(d){ return `<div class="ptab"><div class="tr th"><span>Désignation</span><span>Qté</span><span>Total TTC</span></div>
-  ${d.lines.map(l=>`<div class="tr"><span><b>${esc(l.label)}</b>${l.detail?`<br><span class="muted">${esc(l.detail)}</span>`:''}${l.qty>1&&l.pu!=null?`<br><span class="muted">${eur(l.pu)} l’unité</span>`:''}</span><span>${l.qty}</span><span>${l.pu==null?TODO('à saisir'):eur(l.pu*l.qty)}</span></div>`).join('')}
-  <div class="tr tt"><span>Total à payer TTC</span><span>${eur(total(d))}</span></div></div>
-  <div class="note">TVA : mention ${TODO('à compléter')} selon le statut de l’entreprise.</div>`; }
-function pclient(d){ const c=client(d.cid)||S.form||{}; return `<div class="kv"><div><div class="label">Client</div><b>${esc(c.nom)}</b>${c.type==='soc'?'<br>Société'+(c.siret?' · SIRET '+esc(c.siret):''):''}<br>${esc(c.tel||'')}<br>${esc(c.email||'')}</div><div><div class="label">Lieu d’intervention</div>${esc(c.adr)}<br>${esc(c.cp)} ${esc(c.ville)}</div></div>`; }
+   ${d.sig1?`<button class="btn sm" data-a="acPay" ${amt?'':'disabled'}>Encaisser l’acompte de ${eur(amt)} (simulé)</button>`:'<div class="note">L’acompte s’encaisse une fois le devis signé. Tu peux aussi le régler plus tard en revenant sur le devis : la signature du client reste en place.</div>'}`:'<div class="note">Pas d’acompte pour l’instant. Tu peux l’ajouter plus tard, même après la signature.</div>'}</div></details>`; }
+function plines(d){ return `<div class="ptab"><div class="tr th"><span>Désignation</span><span>Qté</span><span>Total HT</span></div>
+  ${d.lines.map(l=>`<div class="tr"><span><b>${esc(first(l.label))}</b>${l.label.includes('\n')?`<span style="white-space:pre-line;display:block">${esc(l.label.split('\n').slice(1).join('\n'))}</span>`:''}${l.ht!=null?`<br><span class="muted">${eur(l.ht)} HT l’unité · TVA ${pct(l.tva)}${l.rem?' · remise '+pct(l.rem):''}</span>`:`${l.detail?`<br><span class="muted">${esc(l.detail)}</span>`:''}<br><span class="muted">TVA ${pct(l.tva??10)}</span>`}</span><span>${l.qty}</span><span>${noPrice(l)?TODO('à saisir'):eur(lineHT(l))}</span></div>`).join('')}</div>
+  <div class="psub"><span>Total HT</span><span>${eur(totalHT(d))}</span>${tvaBy(d).map(([r,v])=>`<span>TVA ${pct(r)}</span><span>${eur(v)}</span>`).join('')}</div>
+  <div class="ptab"><div class="tr tt"><span>Total à payer TTC</span><span>${eur(total(d))}</span></div></div>`; }
+function pclient(d){ const c=client(d.cid)||S.form||{}; return `<div class="kv"><div><div class="label">Client</div><b>${esc(c.nom)}</b>${c.type==='soc'?'<br>Société'+(c.siret?' · SIRET '+esc(c.siret):''):''}<br>${esc(c.tel||'')}<br>${esc(c.email||'')}</div><div><div class="label">Lieu d’intervention</div>${esc(c.adr)}<br>${esc(c.cp)} ${esc(c.ville)}${accBits(c).length?'<br>'+esc(accBits(c).join(' · ')):''}</div></div>`; }
 function paper(d,k){
   if(k==='devis') return `<div class="paper">${phead('Devis',esc(d.devNo||'numéro à la signature'))}<div class="pb"><div>${exTag}</div>
     <div class="kv"><div><div class="label">Numéro</div>${esc(d.devNo||'attribué à la signature')}</div><div><div class="label">Date</div>${fdate(d.devAt||today)} à ${ftime(d.devAt||today)}</div></div><hr>${pclient(d)}<hr>${plines(d)}${pac(d,'devis')}<hr>${pobs(d,'Observations et travaux à effectuer')}
@@ -734,42 +778,65 @@ function paper(d,k){
 
 /* ---------- Parcours d'un dossier ---------- */
 function flowFoot(d,label,ok=true,extra=''){ return `${extra}<button class="btn" data-a="next" ${ok?'':'disabled'}>${label}</button>`; }
-function clientForm(f){ return `<div class="seg" role="group" aria-label="Type de client"><button data-a="ctype" data-v="part" aria-pressed="${f.type!=='soc'}">Particulier</button><button data-a="ctype" data-v="soc" aria-pressed="${f.type==='soc'}">Société</button></div>
-   <label class="field"><span>${f.type==='soc'?'Nom de la société':'Nom'}</span><input class="in" id="f-nom" data-f="form.nom" value="${esc(f.nom)}" autocomplete="off"></label>
-   ${f.type==='soc'?`<label class="field"><span>SIRET de la société (facultatif)</span><input class="in" id="f-siret" data-f="form.siret" value="${esc(f.siret)}" inputmode="numeric" autocomplete="off"></label><div class="note">Société : règlement par virement possible, la facture part alors en attente de règlement.</div>`:''}
-   <label class="field"><span>Téléphone</span><input class="in" id="f-tel" data-f="form.tel" value="${esc(f.tel)}" inputmode="tel" autocomplete="off"></label>
-   <label class="field"><span>E-mail (pour l’envoi des documents)</span><input class="in" id="f-email" data-f="form.email" value="${esc(f.email)}" inputmode="email" autocomplete="off"></label>
-   <label class="field"><span>Adresse de l’intervention</span><input class="in" id="f-adr" data-f="form.adr" value="${esc(f.adr)}" autocomplete="off"></label>
-   <div class="two"><label class="field"><span>Code postal</span><input class="in" id="f-cp" data-f="form.cp" value="${esc(f.cp)}" inputmode="numeric" maxlength="5" autocomplete="off"></label><label class="field"><span>Ville</span><input class="in" id="f-ville" data-f="form.ville" value="${esc(f.ville)}" autocomplete="off"></label></div>
-   <div class="field"><span>Origine</span><div class="chips">${['Sur place','Appel','Site internet'].map(s=>`<button data-a="src" data-v="${s}" aria-pressed="${f.src===s}">${s}</button>`).join('')}</div></div>`; }
+function clientForm(f,fill){ const inp=(k,lab,extra='',df)=>`<label class="cf"><span>${lab}</span><input class="in" id="f-${k}" data-f="form.${df||k}" value="${esc(df?f.emails[+k.slice(1)]:f[k])}" autocomplete="off" ${extra}></label>`;
+  return `<div class="cform ${fill?'fill':''}"><div class="cf"><span class="row between">Type de client<button class="link" style="min-height:0;padding:0;font-size:12.5px" data-a="fillEx">Remplir avec un exemple</button></span><div class="seg" role="group" aria-label="Type de client"><button data-a="ctype" data-v="part" aria-pressed="${f.type!=='soc'}">Particulier</button><button data-a="ctype" data-v="soc" aria-pressed="${f.type==='soc'}">Société</button></div></div>
+   ${inp('nom',f.type==='soc'?'Nom de la société':'Nom du client')}
+   ${f.type==='soc'?inp('siret','SIRET de la société (facultatif)','inputmode="numeric"'):''}
+   <div class="cfrow" style="grid-template-columns:minmax(0,5fr) minmax(0,6fr)">${inp('tel','Téléphone','inputmode="tel"')}<label class="cf"><span class="row between">E-mail<button class="link" style="min-height:0;padding:0;font-size:12.5px" data-a="addMail">+ Autre e-mail</button></span><input class="in" id="f-email" data-f="form.email" value="${esc(f.email)}" autocomplete="off" inputmode="email"></label></div>
+   ${f.emails.map((m,i)=>inp('m'+i,'E-mail n° '+(i+2),'inputmode="email"','emails.'+i)).join('')}
+   ${inp('adr','Adresse de l’intervention')}
+   <div class="cfrow">${inp('cp','Code postal','inputmode="numeric" maxlength="5"')}${inp('ville','Ville')}</div>
+   <div class="cfrow" style="grid-template-columns:repeat(3,minmax(0,1fr))">${inp('etage','Étage')}${inp('porte','Porte')}${inp('bat','Bât. / escalier')}</div>
+   <div class="cfrow" style="grid-template-columns:1fr 1fr">${inp('code','Code d’entrée')}${inp('inter','Interphone')}</div>
+   <div class="cf"><span>Origine</span><div class="seg" role="group" aria-label="Origine">${['Sur place','Appel','Site internet'].map(s=>`<button data-a="src" data-v="${s}" aria-pressed="${f.src===s}">${s}</button>`).join('')}</div></div></div>`; }
+/* Devis modèles. Le Kaba Vak est recopié de l'appli actuelle de Dylan (captures du 1er décembre 2026) ; les trois autres Kaba reprennent ses lignes, à confirmer. */
+S.quick=['Fournitures diverses à l’installation : visserie, silicone, joints de finition','Coltinage et mise en déchetterie de l’ancien matériel'];
+S.models=[
+ {id:'k1',name:'Fourniture et installation cylindre Kaba adaptable Vak',lines:[{kind:'libre',label:'Fourniture d’un cylindre KABA adaptable VAK de haute sécurité fournis avec un sachet scellés contenant 4 clés réversibles + carte de propriété\n\nCylindre renforcé contre le crochetage et le percage\nCylindre soumis à un profil exclusif BPS\n\nClés Reproductible uniquement en présence de la carte de propriété',detail:'',qty:1,ht:338.18,tva:10,rem:0,pu:null},{kind:'libre',label:'Forfait de dépose du cylindre et pose du nouveau cylindre\nRéglage de la visse + débriefing du fonctionnement de celui ci, essai avec le client.',detail:'',qty:1,ht:138.18,tva:10,rem:0,pu:null},{kind:'libre',label:'Déplacement serrurier',detail:'',qty:1,ht:60,tva:10,rem:0,pu:null}],trav:[],motifs:[]},
+ {id:'k2',name:'Fourniture et installation cylindre Kaba adaptable Fichet 2D',conf:1,lines:[{kind:'libre',label:'Fourniture d’un cylindre KABA adaptable FICHET 2D de haute sécurité fournis avec un sachet scellés contenant 4 clés réversibles + carte de propriété\n\nCylindre renforcé contre le crochetage et le percage\nCylindre soumis à un profil exclusif BPS\n\nClés Reproductible uniquement en présence de la carte de propriété',detail:'',qty:1,ht:338.18,tva:10,rem:0,pu:null},{kind:'libre',label:'Forfait de dépose du cylindre et pose du nouveau cylindre\nRéglage de la visse + débriefing du fonctionnement de celui ci, essai avec le client.',detail:'',qty:1,ht:138.18,tva:10,rem:0,pu:null},{kind:'libre',label:'Déplacement serrurier',detail:'',qty:1,ht:60,tva:10,rem:0,pu:null}],trav:[],motifs:[]},
+ {id:'k3',name:'Fourniture et installation cylindre Kaba adaptable Keso',conf:1,lines:[{kind:'libre',label:'Fourniture d’un cylindre KABA adaptable KESO de haute sécurité fournis avec un sachet scellés contenant 4 clés réversibles + carte de propriété\n\nCylindre renforcé contre le crochetage et le percage\nCylindre soumis à un profil exclusif BPS\n\nClés Reproductible uniquement en présence de la carte de propriété',detail:'',qty:1,ht:338.18,tva:10,rem:0,pu:null},{kind:'libre',label:'Forfait de dépose du cylindre et pose du nouveau cylindre\nRéglage de la visse + débriefing du fonctionnement de celui ci, essai avec le client.',detail:'',qty:1,ht:138.18,tva:10,rem:0,pu:null},{kind:'libre',label:'Déplacement serrurier',detail:'',qty:1,ht:60,tva:10,rem:0,pu:null}],trav:[],motifs:[]},
+ {id:'k4',name:'Fourniture et installation cylindre Kaba adaptable Cavith',conf:1,lines:[{kind:'libre',label:'Fourniture d’un cylindre KABA adaptable CAVITH de haute sécurité fournis avec un sachet scellés contenant 4 clés réversibles + carte de propriété\n\nCylindre renforcé contre le crochetage et le percage\nCylindre soumis à un profil exclusif BPS\n\nClés Reproductible uniquement en présence de la carte de propriété',detail:'',qty:1,ht:338.18,tva:10,rem:0,pu:null},{kind:'libre',label:'Forfait de dépose du cylindre et pose du nouveau cylindre\nRéglage de la visse + débriefing du fonctionnement de celui ci, essai avec le client.',detail:'',qty:1,ht:138.18,tva:10,rem:0,pu:null},{kind:'libre',label:'Déplacement serrurier',detail:'',qty:1,ht:60,tva:10,rem:0,pu:null}],trav:[],motifs:[]},
+ {id:'v1',name:'Vachette 5000 SPN1 · A2P 1 étoile · pênes rectangulaires',prop:1,lines:[{kind:'libre',label:'Fourniture d’une serrure multipoints à larder VACHETTE 5000 SPN1, certifiée A2P* (1 étoile)\n3 points de fermeture, pênes rectangulaires\nPênes dormants avec inserts acier anti-sciage, demi-tour réversible\nAxe 50 mm, entraxe 70 mm, pour cylindre européen\nLabel A2P valable avec un cylindre certifié A2P*',detail:'',qty:1,ht:null,tva:10,rem:0,pu:null},{kind:'libre',label:'Forfait de dépose de l’ancienne serrure et pose de la nouvelle serrure\nRéglages et essais avec le client',detail:'',qty:1,ht:null,tva:10,rem:0,pu:null},{kind:'libre',label:'Déplacement serrurier',detail:'',qty:1,ht:null,tva:10,rem:0,pu:null}],trav:[],motifs:[]},
+ {id:'v2',name:'Vachette 5000 SGN2 · A2P 2 étoiles · pênes rectangulaires',prop:1,lines:[{kind:'libre',label:'Fourniture d’une serrure multipoints à larder VACHETTE 5000 SGN2, certifiée A2P** (2 étoiles)\n3 points de fermeture, pênes rectangulaires\nPêne dormant en acier anti-sciage, demi-tour réversible\nAxe 50 mm, entraxe 70 mm, pour cylindre européen\nCertifiée avec cylindre Radial NT+ A2P** et gâches épaisses 5 mm',detail:'',qty:1,ht:null,tva:10,rem:0,pu:null},{kind:'libre',label:'Forfait de dépose de l’ancienne serrure et pose de la nouvelle serrure\nRéglages et essais avec le client',detail:'',qty:1,ht:null,tva:10,rem:0,pu:null},{kind:'libre',label:'Déplacement serrurier',detail:'',qty:1,ht:null,tva:10,rem:0,pu:null}],trav:[],motifs:[]},
+ {id:'v3',name:'Vachette 5900 SPN1 · A2P 1 étoile · pênes écartés',prop:1,lines:[{kind:'libre',label:'Fourniture d’une serrure multipoints à larder VACHETTE 5900 SPN1, certifiée A2P* (1 étoile)\nPênes ronds écartés en haut et en bas\nPênes dormants avec inserts acier anti-sciage, demi-tour réversible\nAxe 50 mm, entraxe 70 mm, pour cylindre européen\nLabel A2P valable avec un cylindre certifié A2P*',detail:'',qty:1,ht:null,tva:10,rem:0,pu:null},{kind:'libre',label:'Forfait de dépose de l’ancienne serrure et pose de la nouvelle serrure\nRéglages et essais avec le client',detail:'',qty:1,ht:null,tva:10,rem:0,pu:null},{kind:'libre',label:'Déplacement serrurier',detail:'',qty:1,ht:null,tva:10,rem:0,pu:null}],trav:[],motifs:[]},
+ {id:'v4',name:'Vachette 5900 SGN2 · A2P 2 étoiles · pênes écartés',prop:1,lines:[{kind:'libre',label:'Fourniture d’une serrure multipoints à larder VACHETTE 5900 SGN2, certifiée A2P** (2 étoiles)\nPênes ronds écartés en haut et en bas\nPêne dormant en acier anti-sciage, demi-tour réversible\nAxe 50 mm, entraxe 70 mm, pour cylindre européen\nCertifiée avec cylindre Radial NT+ A2P** et gâches épaisses 5 mm',detail:'',qty:1,ht:null,tva:10,rem:0,pu:null},{kind:'libre',label:'Forfait de dépose de l’ancienne serrure et pose de la nouvelle serrure\nRéglages et essais avec le client',detail:'',qty:1,ht:null,tva:10,rem:0,pu:null},{kind:'libre',label:'Déplacement serrurier',detail:'',qty:1,ht:null,tva:10,rem:0,pu:null}],trav:[],motifs:[]},
+ {id:'m1',name:'Porte claquée, porte simple',lines:[{kind:'presta',key:'claq-s'}],trav:[0],motifs:[]},
+ {id:'m2',name:'Porte claquée, porte blindée',lines:[{kind:'presta',key:'claq-b'}],trav:[0],motifs:[]},
+ {id:'m3',name:'Porte fermée à clé, porte simple',lines:[{kind:'presta',key:'cle-s'}],trav:[1],motifs:[]},
+ {id:'m4',name:'Porte fermée à clé, porte blindée',lines:[{kind:'presta',key:'cle-b'}],trav:[1],motifs:[]}];
+const modelSum=m=>(m.lines.every(l=>l.kind==='presta')?'Tarif du site selon le code postal':m.lines.some(noPrice)?'Prix à saisir':eur(r2(m.lines.reduce((s,l)=>s+lineTTC(l),0)))+' TTC')+' · '+pl(m.lines.length,'ligne')+(m.conf?' · lignes à confirmer':'')+(m.prop?' · proposition':'');
+function lineSheet(key,l,info){ const neu=key==='new'||String(key).startsWith('p:');
+  sheet(`<b class="h2" style="font-size:22px">${neu?'Nouvelle ligne':'Modifier la ligne'}</b>${info?`<div class="note">${info}</div>`:''}${key==='new'&&!l.label?`<div class="label">Lignes fréquentes</div><div class="chips">${S.quick.map((q,i)=>`<button data-a="quickFill" data-v="${i}" style="background:var(--surface-2)">${esc(q)}</button>`).join('')}</div>`:''}
+   <label class="field"><span>Désignation</span><textarea class="in" id="ln-lab" style="min-height:${neu?84:150}px">${esc(l.label||'')}</textarea></label>
+   <div class="two" style="grid-template-columns:1fr 1fr"><label class="field"><span>Prix unitaire HT</span><input class="in" id="ln-ht" inputmode="decimal" placeholder="Montant en euros" value="${l.ht??''}"></label><label class="field"><span>Quantité</span><input class="in" id="ln-q" inputmode="numeric" value="${l.qty||1}"></label></div>
+   <div class="two" style="grid-template-columns:1fr 1fr"><label class="field"><span>TVA</span><select class="in" id="ln-tva">${[10,20,5.5,0].map(r=>`<option value="${r}" ${(l.tva??10)===r?'selected':''}>${pct(r)}</option>`).join('')}</select></label><label class="field"><span>Remise %</span><input class="in" id="ln-rem" inputmode="decimal" value="${l.rem||0}"></label></div>
+   <button class="btn" data-a="lineOk" data-v="${key}">Valider</button><button class="btn ghost" data-a="closeSheet">Annuler</button>`); }
 const F=[];
 F[0]=d=>{ if(d.cid){ const c=client(d.cid); return {html:`<div class="h2">Le client</div><div class="card hl"><div class="row between"><b>${esc(c.nom)} ${exTag}</b><span class="chip off">${esc(c.src)}</span></div><div class="small">${esc(c.adr)}, ${esc(c.cp)} ${esc(c.ville)}<br>${esc(c.tel)}${c.email?' · '+esc(c.email):''}</div><button class="link" data-a="chgClient">Changer de client</button></div>`,foot:flowFoot(d,'Continuer vers le devis')}; }
   const f=S.form;
-  return {html:`<div class="h2">Nouveau client</div>
-   <button class="btn ghost sm" data-a="fillEx">Remplir avec un client exemple</button>
-   ${clientForm(f)}
+  return {html:`${clientForm(f)}
    <div class="label">Ou un client déjà enregistré</div><div class="list">${S.clients.map(c=>`<button class="item" data-a="pickC" data-v="${c.id}"><span class="ic av">${esc(c.nom.replace(/^(M\.|Mme) /,'')[0])}</span><span><b>${esc(c.nom)} ${exTag}</b><span class="m">${esc(c.cp)} ${esc(c.ville)}</span></span><span class="chev">${I.chev}</span></button>`).join('')}</div>`,
    foot:flowFoot(d,'Enregistrer et passer au devis')}; };
 
 F[1]=d=>{ const has=k=>d.lines.some(l=>l.key===k);
   if(d.sig1) return {html:`<div class="h2">Devis signé</div><div class="card"><div><span class="chip">${I.ok} Signé le ${fdate(d.sig1At)} à ${ftime(d.sig1At)}</span></div><div class="note">Les lignes et les prix sont figés. Tu peux encore régler l’acompte : la signature du client reste en place.</div></div>
-   <div class="list">${d.lines.map(l=>`<div class="line"><div><b>${esc(l.label)}</b>${l.detail?`<span class="m">${esc(l.detail)}</span>`:''}</div><span class="num">${l.qty>1?l.qty+' × ':''}${eur(l.pu*l.qty)}</span></div>`).join('')}</div>
+   <div class="list">${d.lines.map(l=>`<div class="line"><div><b>${esc(first(l.label))}</b>${lineMeta(l)?`<span class="m">${esc(lineMeta(l))}</span>`:''}</div><span class="num">${eur(lineTTC(l))}</span></div>`).join('')}</div>
    <div class="total"><div>Total TTC<small>devis ${esc(d.devNo)}</small></div><strong>${eur(total(d))}</strong></div>${obsRead(d)}${acBlock(d)}
    ${d.factNo?'':'<button class="link" data-a="unlock">Modifier les lignes (le client devra signer à nouveau)</button>'}`,foot:flowFoot(d,'Continuer')};
-  return {html:`<div class="h2">Devis rapide</div>
-   ${d.zone?`<div class="card"><div class="row between"><span class="small muted">Tarif appliqué</span><b class="small">${ZONES.find(z=>z.k===d.zone).t}${d.zone==='paris'?(d.soir?' · soir, nuit, week-end':' · semaine 9h30–17h30'):''}</b></div><div class="note">Choisi automatiquement d’après le code postal du client (${esc(client(d.cid).cp)})${d.zone==='paris'?' et l’heure du devis':''}.</div></div>`
-    :`<div class="card warn"><b class="small">Code postal hors Paris et Île-de-France (${esc(client(d.cid).cp)})</b><div class="chips">${ZONES.map(z=>`<button data-a="zone" data-v="${z.k}">${z.t}<small>${z.s}</small></button>`).join('')}</div></div>`}
-   <div class="label">Ouverture de porte · prix du site, TTC</div>
-   <div class="prest">${PREST.map(p=>`<button class="pbtn" data-a="presta" data-v="${p.k}" aria-pressed="${has(p.k)}"><b>${p.t}</b><span>${p.s}</span><strong>${eur(prixP(p,d.zone,d.soir))}</strong></button>`).join('')}</div>
-   <div class="btns"><button class="btn dark sm" data-a="pickProd">${I.box} Produit du catalogue</button><button class="btn ghost sm" data-a="freeLine">${I.pen} Ligne libre</button></div>
-   <div class="label">Lignes du devis</div>
-   <div class="list">${d.lines.map((l,i)=>`<div class="line"><div><b>${esc(l.label)}</b>${l.detail?`<span class="m">${esc(l.detail)}</span>`:''}</div><span class="num">${l.pu==null?'<span class="chip todo">Prix à saisir</span>':eur(l.pu*l.qty)}</span>
-     <div class="lf"><span class="qty"><button data-a="qty" data-v="${i}|-1" aria-label="Moins">−</button><b>${l.qty}</b><button data-a="qty" data-v="${i}|1" aria-label="Plus">+</button></span>${l.kind!=='presta'?`<button class="link" data-a="editPrice" data-v="${i}">Modifier le prix</button>`:''}<button class="del" data-a="delLine" data-v="${i}" aria-label="Supprimer la ligne">${I.trash}</button></div></div>`).join('')||'<div class="note">Touchez une prestation ou ajoutez un produit.</div>'}</div>
-   ${obsBlock(d.obs,'Observations et travaux à effectuer')}
-   <div class="total"><div>Total TTC<small>déplacement compris</small></div><strong>${eur(total(d))}</strong></div>${acBlock(d)}
-   <label class="check"><input type="checkbox" id="urg" data-c="urg" ${d.urg?'checked':''}><span>Intervention urgente demandée par le client</span></label>`,
-   foot:`${d.devSent?`<div class="small" style="text-align:center"><span class="chip">${I.ok} Devis envoyé par e-mail le ${fdate(d.devSent)} à ${ftime(d.devSent)} (simulé)</span></div>`:''}<button class="btn" data-a="next" ${d.lines.length&&!missing(d)?'':'disabled'}>Faire signer le client</button><button class="btn ghost" data-a="sendDev" ${d.lines.length&&!missing(d)?'':'disabled'}>${I.send} Envoyer le devis par e-mail</button>`}; };
-
+  const ok=d.lines.length&&!missing(d), c=client(d.cid), zl=d.zone?ZONES.find(z=>z.k===d.zone).t+(d.zone==='paris'?(d.soir?' · soir, nuit, week-end':' · semaine 9h30–17h30'):''):'';
+  return {html:`${accessLine(c)}
+   ${d.zone?`<div class="row between small"><span class="muted">Tarif du site (${esc(c.cp)})</span><b>${zl}</b></div>`
+    :`<div class="card warn"><b class="small">Code postal hors Paris et Île-de-France (${esc(c.cp)})</b><div class="chips">${ZONES.map(z=>`<button data-a="zone" data-v="${z.k}">${z.t}<small>${z.s}</small></button>`).join('')}</div></div>`}
+   <div class="prest sm">${PREST.map(p=>`<button class="pbtn" data-a="presta" data-v="${p.k}" aria-pressed="${has(p.k)}"><span><b>${p.t}</b><br>${p.s}</span><strong>${eur(prixP(p,d.zone,d.soir))}</strong></button>`).join('')}</div>
+   <div class="trio"><button class="btn dark sm" data-a="pickModel">${I.doc} Modèle</button><button class="btn ghost sm" data-a="pickProd">${I.box} Produit</button><button class="btn ghost sm" data-a="freeLine">${I.pen} Ligne</button></div>
+   ${d.lines.length?`<div class="list">${d.lines.map((l,i)=>`<div class="line"><div><b style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(first(l.label))}</b>${lineMeta(l)?`<span class="m">${esc(lineMeta(l))}</span>`:''}</div><span class="num">${noPrice(l)?'<span class="chip todo">Prix à saisir</span>':eur(lineTTC(l))}</span>
+     <div class="lf"><span class="qty"><button data-a="qty" data-v="${i}|-1" aria-label="Moins">−</button><b>${l.qty}</b><button data-a="qty" data-v="${i}|1" aria-label="Plus">+</button></span>${l.kind!=='presta'?`<button class="link" data-a="editLine" data-v="${i}">Modifier la ligne</button>`:''}<button class="del" data-a="delLine" data-v="${i}" aria-label="Supprimer la ligne">${I.trash}</button></div></div>`).join('')}</div>`:'<div class="note" style="text-align:center">Touchez une prestation, un modèle, ou ajoutez une ligne.</div>'}
+   ${obsBlock(d.obs,'Observations et travaux')}
+   ${acBlock(d)}
+   <div class="total"><div>Total TTC<small>HT ${eur(totalHT(d))} · TVA ${eur(r2(total(d)-totalHT(d)))}</small></div><strong>${eur(total(d))}</strong></div>
+   <label class="check" style="padding:0"><input type="checkbox" id="urg" data-c="urg" ${d.urg?'checked':''}><span>Intervention urgente demandée par le client</span></label>
+   <button class="link" data-a="saveModel">Enregistrer ce devis comme modèle</button>`,
+   foot:`${d.devSent?`<div class="small" style="text-align:center"><span class="chip">${I.ok} Devis envoyé par e-mail le ${fdate(d.devSent)} à ${ftime(d.devSent)} (simulé)</span></div>`:''}<div class="footrow"><button class="btn" data-a="next" ${ok?'':'disabled'}>Faire signer le client</button><button class="btn ghost" data-a="sendDev" ${ok?'':'disabled'} aria-label="Envoyer le devis par e-mail">${I.send} E-mail</button></div>`}; };
 F[2]=d=>({html:`<div class="h2">Signature du devis</div><div class="note">Tendez le téléphone au client : il lit le devis, puis signe avec le doigt.</div><button class="btn dark" data-a="present">Présenter le devis en plein écran</button>${paper(d,'devis').replace(/<div class="note">Les mentions[\s\S]*$/,'')}
    ${d.sig1?`<div class="card"><span class="chip">${I.ok} Devis signé le ${fdate(d.sig1At)} à ${ftime(d.sig1At)}</span><button class="link" data-a="resign" data-v="1">Refaire la signature</button></div>${acBlock(d)}`:`
    <div class="sigbox" id="sigbox"><canvas id="sig" aria-label="Zone de signature du client"></canvas><div class="hint">Signature du client ici</div></div>
@@ -781,7 +848,7 @@ F[2]=d=>({html:`<div class="h2">Signature du devis</div><div class="note">Tendez
 function photoBlock(d,k,t){ return `<div class="label">${t}</div><div class="photos">${d[k].map(u=>`<img src="${u}" alt="Photo ${t.toLowerCase()}">`).join('')}
    <label class="addph">${I.cam}<span>Prendre ou choisir</span><input type="file" accept="image/*" capture="environment" id="ph-${k}" data-ph="${k}"></label>
    <button class="addph" data-a="exPh" data-v="${k}">${I.plus}<span>Photo exemple</span></button></div>`; }
-F[3]=d=>({html:`<div class="h2">Intervention</div>
+F[3]=d=>({html:`${accessCard(client(d.cid))}<div class="h2">Intervention</div>
    <div class="card"><div class="row between"><span class="small">Devis ${esc(d.devNo)} signé</span><span class="num">${eur(total(d))}</span></div><div class="note">Le prix facturé sera exactement celui du devis. Un travail en plus ? On refait signer un devis complémentaire avant de le faire.</div><button class="link" data-a="goStep" data-v="1">Ajouter un devis complémentaire</button></div>
    ${photoBlock(d,'avant','Avant')}${photoBlock(d,'apres','Après')}
    <label class="field"><span>Notes d’intervention</span><textarea class="in" id="notes" data-f="d.notes" placeholder="Exemple : cylindre remplacé, 3 clés remises au client">${esc(d.notes)}</textarea></label>
@@ -841,7 +908,7 @@ V.gamme=()=>{ const g=G.get(S.gk); const desc=g.items.find(p=>p.description)?.de
   return {title:g.marque,back:true,html:`${pimg(g.photo,'big')}<div><div class="label">${esc(g.marque)} · ${esc(g.type)}</div><div class="h2">${esc(g.gamme||g.section)}</div></div>
   ${desc?`<div class="desc">${esc(desc)}</div>`:''}
   <div class="list">${g.items.map(p=>{ const v=S.valid[p.id]; return `<div class="mrow"><span><b>${esc(v?.des||p.designation)}</b><span class="m">${[p.finition,...Object.values(p.autres||{})].filter(Boolean).map(esc).join(' · ')}</span></span><span class="ht">${p.prixHT==null?'Prix à saisir':eur(p.prixHT)+' <small>HT</small>'}</span>
-    <span style="grid-column:1/-1" class="row between">${v?`<span class="chip">Prix client validé : ${eur(v.prix)} TTC</span>`:'<span class="chip todo">Prix client à valider</span>'}${S.pick?`<button class="btn dark sm" style="width:auto" data-a="addProd" data-v="${p.id}">Ajouter</button>`:''}</span>
+    <span style="grid-column:1/-1" class="row between">${v?`<span class="chip">Prix client validé : ${eur(v.prix)} HT</span>`:'<span class="chip todo">Prix client à valider</span>'}${S.pick?`<button class="btn dark sm" style="width:auto" data-a="addProd" data-v="${p.id}">Ajouter</button>`:''}</span>
     ${flag(p)?`<span style="grid-column:1/-1" class="note">${I.alert.replace('<svg','<svg style="width:14px;height:14px;vertical-align:-2px;color:var(--warn)"')} ${flag(p)}</span>`:''}</div>`; }).join('')}</div>`}; };
 
 V.review=()=>{ const p=CAT[S.review], v=S.valid[p.id], n=Object.keys(S.valid).length, f=flag(p);
@@ -850,14 +917,14 @@ V.review=()=>{ const p=CAT[S.review], v=S.valid[p.id], n=Object.keys(S.valid).le
   ${f?`<div class="card warn"><b class="small">${I.alert.replace('<svg','<svg style="width:15px;height:15px;vertical-align:-2px"')} Point à vérifier</b><div class="small">${f}</div></div>`:''}
   <label class="field"><span>Désignation affichée au client</span><input class="in" id="rv-des" value="${esc(v?.des||[p.designation,p.finition].filter(Boolean).join(' · '))}"></label>
   <div class="card"><div class="row between"><span class="small">Prix du catalogue</span><span class="ht">${p.prixHT==null?'Prix à saisir':eur(p.prixHT)+' <small>HT</small>'}</span></div><div class="note">Pose comprise ou non : à préciser par Dylan.</div></div>
-  <label class="field"><span>Prix client TTC (c’est toi qui le fixes)</span><input class="in" id="rv-prix" inputmode="decimal" placeholder="Montant en euros" value="${v?.prix??''}"></label>
+  <label class="field"><span>Prix client HT (c’est toi qui le fixes)</span><input class="in" id="rv-prix" inputmode="decimal" placeholder="Montant en euros" value="${v?.prix??''}"></label>
   <label class="check"><input type="checkbox" id="rv-photo" ${v?.photo?'checked':''}><span>Photo à changer plus tard</span></label>
   <div class="note">Maquette : ce que tu valides ici sert pour la démonstration et s’efface quand la page est rechargée.</div>`,
   foot:`<button class="btn" data-a="rvOk">Valider et passer au suivant</button><div class="btns"><button class="btn ghost sm" data-a="rvGo" data-v="-1">Précédent</button><button class="btn ghost sm" data-a="rvGo" data-v="1">Passer</button></div>`}; };
 
 /* ---------- Plus ---------- */
 V.more=()=>({title:'Plus',html:`<div class="label">Vue affichée</div><div class="seg" role="group" aria-label="Vue affichée"><button data-a="role" data-v="boss" aria-pressed="${S.role==='boss'}">Dylan</button><button data-a="role" data-v="tech" aria-pressed="${S.role==='tech'}">Technicien</button></div><div class="list">
-  ${[['unpaid','Factures non payées',`${pl(unpaid().length,'facture')} à suivre, relances`,I.alert],['compta','Comptabilité','Chiffres du mois et fichiers pour ton comptable',I.doc],['tarifs','Prix des prestations','Ceux de ton site, relus le 29/11/2026',I.key],['review','Valider le catalogue',`${Object.keys(S.valid).length} / ${CAT.length} produits validés`,I.box],['vigil','À vérifier avant la vraie appli','Paiement, factures, signature',I.alert],['about','À propos de cette maquette','Ce qui est simulé',I.doc]]
+  ${[['models','Devis modèles',`${S.models.length} devis tout prêts`,I.pen],['unpaid','Factures non payées',`${pl(unpaid().length,'facture')} à suivre, relances`,I.alert],['compta','Comptabilité','Chiffres du mois et fichiers pour ton comptable',I.doc],['tarifs','Prix des prestations','Ceux de ton site, relus le 29/11/2026',I.key],['review','Valider le catalogue',`${Object.keys(S.valid).length} / ${CAT.length} produits validés`,I.box],['vigil','À vérifier avant la vraie appli','Paiement, factures, signature',I.alert],['about','À propos de cette maquette','Ce qui est simulé',I.doc]]
    .map(x=>`<button class="item" data-a="nav" data-v="${x[0]}"><span class="ic">${x[3]}</span><span><b>${x[1]}</b><span class="m">${x[2]}</span></span><span class="chev">${I.chev}</span></button>`).join('')}</div>`});
 V.atts=()=>({title:'Modèles d’attestations',back:true,html:`<div class="note">Textes proposés, à relire par Dylan. Ils se remplissent tout seuls avec le client, l’adresse et la date.</div>
   ${ATT.map(a=>`<div class="card"><b>${a.t}</b><div class="small">« Je soussigné, Dylan Locksmith, artisan serrurier, atteste ${a.b} »</div></div>`).join('')}
@@ -876,6 +943,8 @@ V.unpaid=()=>{ const U=unpaid().sort((a,b)=>late(b)-late(a));
      <div class="btns"><button class="btn ghost sm" data-a="relance" data-v="${d.id}">Relancer (simulé)</button><button class="btn ok sm" data-a="markPaid" data-v="${d.id}">Marquer payée</button></div>
      <button class="link" data-a="openDoc" data-v="${d.id}|facture">Voir la facture</button></div>`; }).join('')||'<div class="note">Toutes les factures sont payées.</div>'}</div>
   <div class="note">Simulation : aucune relance n’est envoyée.</div>`}; };
+V.models=()=>({title:'Devis modèles',back:true,html:`<div class="note">Des devis tout prêts, à utiliser en une touche. Le modèle Kaba Vak est recopié de ton appli actuelle ; les trois autres Kaba reprennent les mêmes lignes et le même total, à confirmer.</div>
+  <div class="list">${S.models.map(m=>`<div class="card"><div class="row between" style="align-items:flex-start"><b>${esc(m.name)}</b><button class="del" data-a="delModel" data-v="${m.id}" aria-label="Supprimer ce modèle">${I.trash}</button></div><div class="small muted">${esc(modelSum(m))}</div>${m.trav.length+m.motifs.length?`<div class="small">${obsLines({trav:m.trav,motifs:m.motifs,txt:''}).map(esc).join(' ')}</div>`:''}</div>`).join('')||'<div class="note">Aucun modèle pour l’instant.</div>'}</div>`});
 V.compta=()=>{ const Fa=S.dossiers.filter(d=>d.factNo).sort((a,b)=>a.factNo<b.factNo?-1:1), by={};
   S.dossiers.forEach(d=>{ if(d.ac.paidAt) by[d.ac.m]=(by[d.ac.m]||0)+d.ac.paid; if(d.pay){ const m=d.pay.m.startsWith('Carte')?'Carte bancaire':d.pay.m; by[m]=(by[m]||0)+due(d); } });
   const fact=Fa.reduce((s,d)=>s+total(d),0), enc=Object.values(by).reduce((s,n)=>s+n,0), reste=unpaid().reduce((s,d)=>s+due(d),0);
@@ -888,9 +957,9 @@ V.compta=()=>{ const Fa=S.dossiers.filter(d=>d.factNo).sort((a,b)=>a.factNo<b.fa
   <div class="label">Aperçu du journal des ventes</div><div class="jt"><table><tr><th>Date</th><th>Facture</th><th>Client</th><th>Total TTC</th><th>Règlement</th><th>État</th></tr>
    ${Fa.map(d=>`<tr><td>${fdate(d.factAt||today)}</td><td>${esc(d.factNo)}</td><td>${esc(client(d.cid).nom)}</td><td class="n">${eur(total(d))}</td><td>${esc(d.pay?d.pay.m:d.wait?'Virement attendu':'—')}</td><td>${d.pay?'Payée':'Non payée'}</td></tr>`).join('')}</table></div>
   <div class="note">Maquette : les chiffres viennent des exemples et aucun fichier n’est créé. La liste exacte des fichiers et leur format seront calés avec ton expert-comptable. La TVA apparaîtra ici selon ton statut.</div>`}; };
-const VIGIL=[['Encaissement','Si l’appli enregistrait elle-même les paiements, elle pourrait devoir respecter les règles des logiciels de caisse. Piste retenue : SumUp encaisse et garde la trace, l’appli affiche seulement le résultat.'],['Devis','Devis écrit obligatoire avant tout dépannage en serrurerie : mentions à faire valider.'],['Factures','Numéros à la suite, jamais de suppression, conservation 10 ans, mentions selon ton statut de TVA.'],['Facture électronique','Envoi par une plateforme agréée à prévoir pour septembre 2027.'],['Signature','Niveau de signature et conservation de la preuve à vérifier.'],['Position des techniciens','Partage de la position seulement quand le technicien est en ligne, avec son accord : règles à vérifier (vie privée, statut des techniciens).'],['Acompte et Cofidis Pay','Un acompte encaissé demande en principe une facture d’acompte. Proposer Cofidis Pay demande un contrat avec Cofidis et des mentions précises : à vérifier avant de le brancher.'],['Factures aux sociétés','Mentions en plus sur les factures entre professionnels (délai de paiement, pénalités de retard, indemnité de recouvrement) et relances automatiques : à vérifier.'],['Téléphone et WhatsApp','Ce que ton service de téléphonie et WhatsApp Business permettent vraiment : à vérifier.']];
+const VIGIL=[['Encaissement','Si l’appli enregistrait elle-même les paiements, elle pourrait devoir respecter les règles des logiciels de caisse. Piste retenue : SumUp encaisse et garde la trace, l’appli affiche seulement le résultat.'],['Devis','Devis écrit obligatoire avant tout dépannage en serrurerie : mentions à faire valider.'],['Factures','Numéros à la suite, jamais de suppression, conservation 10 ans, mentions selon ton statut de TVA.'],['Facture électronique','Envoi par une plateforme agréée à prévoir pour septembre 2027.'],['Signature','Niveau de signature et conservation de la preuve à vérifier.'],['Position des techniciens','Partage de la position seulement quand le technicien est en ligne, avec son accord : règles à vérifier (vie privée, statut des techniciens).'],['Acompte et Cofidis Pay','Un acompte encaissé demande en principe une facture d’acompte. Proposer Cofidis Pay demande un contrat avec Cofidis et des mentions précises : à vérifier avant de le brancher.'],['Factures aux sociétés','Mentions en plus sur les factures entre professionnels (délai de paiement, pénalités de retard, indemnité de recouvrement) et relances automatiques : à vérifier.'],['TVA','Les lignes sont proposées à 10 % comme dans ton appli actuelle. Les conditions de ce taux (logement de plus de 2 ans, justificatif) et le taux des ouvertures de porte sont à confirmer avec ton expert-comptable.'],['Téléphone et WhatsApp','Ce que ton service de téléphonie et WhatsApp Business permettent vraiment : à vérifier.']];
 V.vigil=()=>({title:'À vérifier',back:true,html:`<div class="note">Ce ne sont pas des avis juridiques : ces points seront vérifiés sur des sources officielles et avec ton expert-comptable avant de brancher quoi que ce soit.</div>${VIGIL.map(v=>`<div class="card"><b>${v[0]}</b><div class="small">${v[1]}</div></div>`).join('')}`});
-const ABOUT=`<h3>Le parcours à essayer</h3><ol><li>Accueil : tous tes clients avec leur montant, et <b>Nouveau client</b>.</li><li>Dossier d’un client : ajouter un devis, faire une facture, créer une attestation.</li><li>Un nouveau devis propose d’abord le technicien le plus proche.</li><li>Vue Technicien : bouton en ligne / hors ligne, puis accepter ou refuser l’intervention.</li><li>Fiche client : bouton « Remplir avec un client exemple ».</li><li>Devis : le tarif est choisi tout seul d’après le code postal du client.</li><li>Produit du catalogue : tu tapes toi-même le prix client.</li><li>Acompte sur le devis (30 % minimum, en % ou en €), réglable aussi après la signature.</li><li>Devis sur une seule page : motif, travaux à effectuer, produit du catalogue, puis « Faire signer » ou « Envoyer par e-mail ».</li><li>Une fois la facture faite, bouton « Attestation » : un document à part, lié au numéro de la facture, avec les travaux et les motifs cochés.</li><li>Vue Technicien : accueil sur un seul écran, avec en ligne / hors ligne, nouveau devis, challenge et place au classement.</li><li>Signature du client au doigt, photos avant et après, signature de fin.</li><li>Facture, paiement Tap to Pay simulé, attestation, envoi simulé.</li><li>Client société : facture en attente de règlement, puis suivi dans « Factures non payées » avec relances.</li><li>Plus › Comptabilité : chiffres du mois et fichiers pour le comptable.</li></ol>
+const ABOUT=`<h3>Le parcours à essayer</h3><ol><li>Accueil : tous tes clients avec leur montant, et <b>Nouveau client</b>.</li><li>Dossier d’un client : ajouter un devis, faire une facture, créer une attestation.</li><li>Un nouveau devis propose d’abord le technicien le plus proche.</li><li>Vue Technicien : bouton en ligne / hors ligne, puis accepter ou refuser l’intervention.</li><li>Fiche client : bouton « Remplir avec un client exemple ».</li><li>Devis : le tarif est choisi tout seul d’après le code postal du client.</li><li>Produit du catalogue : tu tapes toi-même le prix client.</li><li>Acompte sur le devis (30 % minimum, en % ou en €), réglable aussi après la signature.</li><li>Devis modèles : des devis tout prêts à utiliser en une touche, et la possibilité d’enregistrer les tiens.</li><li>Devis sur une seule page : motif, travaux à effectuer, produit du catalogue, puis « Faire signer » ou « Envoyer par e-mail ».</li><li>Une fois la facture faite, bouton « Attestation » : un document à part, lié au numéro de la facture, avec les travaux et les motifs cochés.</li><li>Vue Technicien : accueil sur un seul écran, avec en ligne / hors ligne, nouveau devis, challenge et place au classement.</li><li>Signature du client au doigt, photos avant et après, signature de fin.</li><li>Facture, paiement Tap to Pay simulé, attestation, envoi simulé.</li><li>Client société : facture en attente de règlement, puis suivi dans « Factures non payées » avec relances.</li><li>Plus › Comptabilité : chiffres du mois et fichiers pour le comptable.</li></ol>
 <h3>Ce qui est vrai</h3><ul><li>Ton catalogue : ${CAT.length} références, ${GAMMES.length} gammes, sans les prix fournisseur dans cette version en ligne.</li><li>Les prix d’ouverture de porte : ceux de ton site, relus le 29/11/2026.</li></ul>
 <h3>Ce qui est simulé</h3><ul><li>Clients, techniciens, positions, devis, factures et signatures marqués « exemple ».</li><li>Paiement, envoi d’e-mail et de WhatsApp, appels, demandes du site : rien n’est branché.</li><li>Rien n’est enregistré : tout repart de zéro quand la page est rechargée.</li></ul>`;
 V.about=()=>({title:'À propos',back:true,html:`<div class="about col">${ABOUT}</div>`});
@@ -919,8 +988,8 @@ function saveSig(url){ const d=dossier(); if(d.step===2){ d.sig1=url; d.sig1At=n
 
 /* ---------- Actions ---------- */
 function newDossier(cid){ const c=cid&&client(cid); const d={id:'d'+(S.dossiers.length+1),cid:cid||null,zone:c?zoneOf(c.cp):'paris',soir:isSoir(),lines:[],devNo:null,devAt:null,sig1:null,avant:[],apres:[],notes:'',sig2:null,factNo:null,pay:null,att:{k:'',m:[]},sent:false,step:cid?1:0,urg:true,recu:false,obs:{motifs:[],trav:[],txt:''},ac:{on:true,mode:'pct',val:30,m:'Carte bancaire',paidAt:null,paid:0},tech:S.role==='tech'?'t1':null,acc:S.role==='tech'?'ok':null,refused:[]};
-  S.dossiers.unshift(d); S.form={type:'part',siret:'',nom:'',tel:'',email:'',adr:'',cp:'',ville:'',src:'Sur place'}; go('flow',{did:d.id}); }
-function addClient(f){ const c={type:'part',...f,id:'c'+(S.clients.length+1)}; S.clients.unshift(c); return c; }
+  S.dossiers.unshift(d); S.form={type:'part',siret:'',nom:'',tel:'',email:'',emails:[],etage:'',porte:'',bat:'',code:'',inter:'',adr:'',cp:'',ville:'',src:'Sur place'}; go('flow',{did:d.id}); }
+function addClient(f){ const c={type:'part',...f,id:'c'+(S.clients.length+1)}; c.email=[f.email,...(f.emails||[])].map(x=>(x||'').trim()).filter(Boolean).join(', '); delete c.emails; S.clients.unshift(c); return c; }
 function reprice(d){ d.lines.forEach(l=>{ if(l.kind==='presta') l.pu=prixP(PREST.find(p=>p.k===l.key),d.zone,d.soir); }); }
 const num=s=>{const n=parseFloat(String(s).replace(',','.').replace(/[^\d.]/g,'')); return isFinite(n)&&n>0?Math.round(n*100)/100:null};
 const A={
@@ -936,7 +1005,7 @@ const A={
  markPaid:id=>{ const d=S.dossiers.find(x=>x.id===id); sheet(`<b class="h2" style="font-size:22px">Règlement reçu</b><div class="small muted">${esc(d.factNo)} · ${esc(client(d.cid).nom)} · ${eur(due(d))}</div>${['Virement','Carte bancaire','Espèces'].map(m=>`<button class="btn ${m==='Virement'?'':'ghost'}" data-a="paidU" data-v="${id}|${m}">${m}</button>`).join('')}<button class="btn ghost" data-a="closeSheet">Annuler</button>`); },
  paidU:v=>{ const [id,m]=v.split('|'), d=S.dossiers.find(x=>x.id===id); d.pay={m,at:new Date()}; sheet(''); render(); toast('Facture '+d.factNo+' marquée payée'); },
  exportC:v=>toast('Export simulé : « '+v+' » n’a pas été créé dans la maquette'),
- newC:()=>{ S.form={type:'part',siret:'',nom:'',tel:'',email:'',adr:'',cp:'',ville:'',src:'Appel'}; go('newc'); },
+ newC:()=>{ S.form={type:'part',siret:'',nom:'',tel:'',email:'',emails:[],etage:'',porte:'',bat:'',code:'',inter:'',adr:'',cp:'',ville:'',src:'Appel'}; go('newc'); },
  saveC:()=>{ const f=S.form; if(!f.nom.trim()||!f.adr.trim()||!f.cp.trim()) return toast('Nom, adresse et code postal sont nécessaires'); const c=addClient(f); S.view='client'; S.cidV=c.id; render(true); toast('Client enregistré'); },
  cFact:cid=>{ const D=cDos(cid), ok=D.filter(d=>d.sig1&&!d.factNo); if(ok.length===1) return A.convert(ok[0].id);
    if(ok.length>1) return sheet(`<b class="h2" style="font-size:22px">Quel devis facturer ?</b>${ok.map(d=>`<button class="btn ghost" data-a="convertS" data-v="${d.id}">${esc(d.devNo)} · ${eur(total(d))}</button>`).join('')}<button class="btn ghost" data-a="closeSheet">Annuler</button>`);
@@ -954,6 +1023,14 @@ const A={
  present:()=>{ S.present=S.did; render(); }, presentClose:()=>{ S.present=null; render(); },
  presentSign:()=>{ const p=$('.pscroll'); p.scrollTop=p.scrollHeight; },
  presentDone:()=>{ S.present=null; A.next(); },
+ pickModel:()=>sheet(`<b class="h2" style="font-size:22px">Devis modèles</b><div>${S.models.map(m=>`<button class="pkrow" data-a="useModel" data-v="${m.id}"><span><b>${esc(m.name)}</b><br><span class="m">${esc(modelSum(m))}</span></span><span class="chev">${I.chev}</span></button>`).join('')||'<div class="note">Aucun modèle enregistré.</div>'}</div><button class="btn ghost" data-a="closeSheet">Fermer</button>`),
+ useModel:id=>{ const d=dossier(), m=S.models.find(x=>x.id===id); m.lines.forEach(l=>{ if(l.kind==='presta'){ if(!d.lines.some(x=>x.key===l.key)) d.lines.push(prestLine(l.key,d.zone,d.soir)); } else d.lines.push({...l}); });
+   d.obs.trav=[...new Set([...d.obs.trav,...m.trav])].sort((a,b)=>a-b); d.obs.motifs=[...new Set([...d.obs.motifs,...m.motifs])]; sheet(''); render(); toast(d.lines.some(noPrice)?'Modèle ajouté : il reste un prix à saisir':'Modèle ajouté au devis'); },
+ saveModel:()=>{ const d=dossier(); if(!d.lines.length) return toast('Ajoute d’abord des lignes au devis'); sheet(`<b class="h2" style="font-size:22px">Nouveau modèle</b><div class="small muted">Les lignes, les prix, les travaux et les motifs de ce devis seront gardés.</div><label class="field"><span>Nom du modèle</span><input class="in" id="md-name" placeholder="Exemple : cylindre haute sécurité, porte blindée"></label><button class="btn" data-a="saveModelOk">Enregistrer le modèle</button><button class="btn ghost" data-a="closeSheet">Annuler</button>`); },
+ saveModelOk:()=>{ const n=$('#md-name').value.trim(), d=dossier(); if(!n) return toast('Donne un nom au modèle'); S.models.unshift({id:'m'+Date.now(),name:n,lines:d.lines.map(l=>l.kind==='presta'?{kind:'presta',key:l.key}:{...l}),trav:[...d.obs.trav],motifs:[...d.obs.motifs]}); sheet(''); toast('Modèle « '+n+' » enregistré'); },
+ delModel:id=>{ S.models=S.models.filter(m=>m.id!==id); render(); toast('Modèle supprimé'); },
+ addMail:()=>{ S.form.emails.push(''); render(); },
+ quickFill:i=>{ $('#ln-lab').value=S.quick[+i]; $('#ln-ht').focus(); },
  back, tab:v=>tab(v), role:v=>{ S.role=v; tab('home'); },
  assign:v=>{ const d=dossier(); d.tech=v; d.acc=v==='dylan'?'ok':'pending'; render(true); toast(v==='dylan'?'Intervention pour toi':'Intervention envoyée à '+tech(v).nom+' (simulé)'); },
  unassign:()=>{ const d=dossier(); d.tech=null; d.acc=null; render(true); },
@@ -962,7 +1039,7 @@ const A={
  newD:()=>newDossier(), newDFor:v=>newDossier(v),
  reqD:i=>{ const r=S.reqs.splice(i,1)[0]; const c=addClient(r.c); newDossier(c.id); toast('Fiche client créée (exemple)'); },
  openD:v=>go('flow',{did:v}), openC:v=>go('client',{cidV:v}), openDoc:v=>go('doc',{docK:v.split('|')}), docTab:v=>{S.docTab=v; render()},
- fillEx:()=>{ Object.assign(S.form,{nom:'M. Robert',tel:'06 00 00 00 06',email:'robert@exemple.fr',adr:'14 rue de la Maquette',cp:'75012',ville:'Paris'}); render(); },
+ fillEx:()=>{ Object.assign(S.form,{nom:'M. Robert',tel:'06 00 00 00 06',email:'robert@exemple.fr',adr:'14 rue de la Maquette',cp:'75012',ville:'Paris',etage:'3',porte:'gauche',bat:'B',code:'12A45',inter:'Robert'}); render(); },
  src:v=>{S.form.src=v; render()}, pickC:v=>{ const d=dossier(); d.cid=v; d.zone=zoneOf(client(v).cp); render(true); }, chgClient:()=>{ const d=dossier(); if(d.devNo) return toast('Le devis est déjà émis pour ce client'); d.cid=null; render(true); },
  zone:v=>{ const d=dossier(); d.zone=v; reprice(d); render(); }, soir:v=>{ const d=dossier(); d.soir=v==='1'; reprice(d); render(); },
  presta:k=>{ const d=dossier(); const i=d.lines.findIndex(l=>l.key===k); if(i>=0) d.lines.splice(i,1); else { d.lines.push(prestLine(k,d.zone,d.soir)); const j=k.startsWith('claq')?0:1; if(!d.obs.trav.includes(j)) d.obs.trav=[...d.obs.trav,j].sort((a,b)=>a-b); } render(); },
@@ -970,17 +1047,15 @@ const A={
  delLine:i=>{ dossier().lines.splice(+i,1); render(); },
  pickProd:()=>sheet(`<b class="h2" style="font-size:22px">Produit du catalogue</b><label class="search">${I.search}<input id="pk-q" placeholder="Marque, gamme, modèle" data-f="pk" aria-label="Chercher un produit"></label><div id="pk-res">${pkList('')}</div><button class="btn ghost" data-a="closeSheet">Fermer</button>`),
  gamme:v=>go('gamme',{gk:v}), brand:v=>{S.brand=v; render()}, type:v=>{S.type=v; render()},
- addProd:id=>{ const p=CAT.find(x=>x.id===id), v=S.valid[id]; sheet(`<div class="row">${pimg(p.photo,'sm')}<div class="grow"><div class="label">${esc(p.marque)}</div><b>${esc(v?.des||p.designation)}</b><div class="small muted">${esc(p.gamme||'')}</div></div></div>
-   <div class="card"><div class="row between"><span class="small">Prix du catalogue</span><span class="ht">${p.prixHT==null?'Prix à saisir':eur(p.prixHT)+' <small>HT</small>'}</span></div><div class="note">${v?'Prix client déjà validé par Dylan.':'Prix client pas encore validé par Dylan : à saisir pour ce devis.'}</div></div>
-   <label class="field"><span>Prix client TTC, pose comprise</span><input class="in" id="sh-prix" inputmode="decimal" placeholder="Montant en euros" value="${v?.prix??''}"></label>
-   <button class="btn" data-a="addProdOk" data-v="${id}">Ajouter au devis</button><button class="btn ghost" data-a="closeSheet">Annuler</button>`); },
- addProdOk:id=>{ const n=num($('#sh-prix').value); if(n==null) return toast('Tapez le prix client TTC'); const p=CAT.find(x=>x.id===id), d=dossier();
-   d.lines.push({kind:'produit',key:id,label:`${p.marque} ${p.gamme||''} — ${S.valid[id]?.des||p.designation}`.replace(/\s+/g,' '),detail:[p.finition,'fourniture et pose'].filter(Boolean).join(' · '),qty:1,pu:n}); sheet('');
-   while(S.view!=='flow'&&S.stack.length){ const s=S.stack.pop(); Object.assign(S,s); } S.pick=false; render(); toast('Produit ajouté au devis'); },
- freeLine:()=>sheet(`<b class="h2">Ligne libre</b><label class="field"><span>Désignation</span><input class="in" id="sh-lab" placeholder="Exemple : pose d’un verrou"></label><label class="field"><span>Prix TTC</span><input class="in" id="sh-prix" inputmode="decimal" placeholder="Montant en euros"></label><button class="btn" data-a="freeOk">Ajouter au devis</button><button class="btn ghost" data-a="closeSheet">Annuler</button>`),
- freeOk:()=>{ const t=$('#sh-lab').value.trim(), n=num($('#sh-prix').value); if(!t||n==null) return toast('Désignation et prix nécessaires'); dossier().lines.push({kind:'libre',label:t,detail:'',qty:1,pu:n}); sheet(''); render(); },
- editPrice:i=>{ const l=dossier().lines[i]; sheet(`<b class="h2">Modifier le prix</b><div class="small">${esc(l.label)}</div><label class="field"><span>Prix TTC à l’unité</span><input class="in" id="sh-prix" inputmode="decimal" value="${l.pu??''}"></label><button class="btn" data-a="editOk" data-v="${i}">Enregistrer</button><button class="btn ghost" data-a="closeSheet">Annuler</button>`); },
- editOk:i=>{ const n=num($('#sh-prix').value); if(n==null) return toast('Tapez un prix'); dossier().lines[i].pu=n; sheet(''); render(); },
+ addProd:id=>{ const p=CAT.find(x=>x.id===id), v=S.valid[id]; lineSheet('p:'+id,{label:`${p.marque} ${p.gamme||''} — ${v?.des||p.designation}${p.finition?' · '+p.finition:''}`.replace(/\s+/g,' ')+'\nFourniture et pose',ht:v?.prix,qty:1,tva:10,rem:0},p.prixHT==null?'':'Prix du catalogue fournisseur : '+eur(p.prixHT)+' HT. Le prix client reste à saisir.'); },
+ freeLine:()=>lineSheet('new',{label:'',qty:1,tva:10,rem:0}),
+ editLine:i=>lineSheet(i,dossier().lines[i]),
+ lineOk:v=>{ const lab=$('#ln-lab').value.trim(), ht=num($('#ln-ht').value), q=Math.max(1,parseInt($('#ln-q').value)||1), tva=+$('#ln-tva').value, rem=Math.min(100,Math.max(0,parseFloat(String($('#ln-rem').value).replace(',','.'))||0)), d=dossier();
+   if(!lab||ht==null) return toast('Désignation et prix unitaire HT nécessaires');
+   if(v==='new') d.lines.push({kind:'libre',label:lab,detail:'',qty:q,ht,tva,rem,pu:null});
+   else if(String(v).startsWith('p:')) d.lines.push({kind:'produit',key:v.slice(2),label:lab,detail:'',qty:q,ht,tva,rem,pu:null});
+   else Object.assign(d.lines[+v],{label:lab,qty:q,ht,tva,rem});
+   sheet(''); while(S.view!=='flow'&&S.stack.length){ Object.assign(S,S.stack.pop()); } S.pick=false; render(); toast(String(v).startsWith('p:')?'Produit ajouté au devis':'Ligne enregistrée'); },
  goStep:i=>{ const d=dossier(); i=+i; if(i>maxStep(d)) return; if(i===0&&d.devNo) return toast('Le client ne change plus une fois le devis émis'); d.step=i; render(true); },
  next:()=>{ const d=dossier();
    if(d.step===0&&!d.cid){ const f=S.form; if(!f.nom.trim()||!f.adr.trim()||!f.cp.trim()) return toast('Nom, adresse et code postal sont nécessaires'); const c=addClient(f); d.cid=c.id; d.zone=zoneOf(c.cp); toast('Fiche client créée'); }
@@ -997,12 +1072,13 @@ const A={
  att:k=>{ const d=dossier(); d.att.k=k; render(); },
  sendAll:()=>{ dossier().sent=true; render(true); toast('Envoi simulé : rien n’a été envoyé'); },
  rvGo:n=>{ S.review=(S.review+ +n+CAT.length)%CAT.length; render(true); },
- rvOk:()=>{ const n=num($('#rv-prix').value), p=CAT[S.review]; if(n==null) return toast('Tapez le prix client TTC, ou touchez « Passer »'); S.valid[p.id]={des:$('#rv-des').value.trim()||p.designation,prix:n,photo:$('#rv-photo').checked}; S.review=(S.review+1)%CAT.length; render(true); toast('Produit validé'); }
+ rvOk:()=>{ const n=num($('#rv-prix').value), p=CAT[S.review]; if(n==null) return toast('Tapez le prix client HT, ou touchez « Passer »'); S.valid[p.id]={des:$('#rv-des').value.trim()||p.designation,prix:n,photo:$('#rv-photo').checked}; S.review=(S.review+1)%CAT.length; render(true); toast('Produit validé'); }
 };
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(!b||b.disabled) return; const a=b.dataset.a; if(a==='closeSheet'&&e.target!==b) return; A[a]&&A[a](b.dataset.v,e); });
 document.addEventListener('input',e=>{ const t=e.target, f=t.dataset.f; if(!f) return;
   if(f==='q'){ S.q=t.value; const r=$('#res'); if(S.view==='cat') r.innerHTML=gammeCards(); else if(S.view==='home') r.innerHTML=homeClients(fltC()); else { const q=S.q.toLowerCase(); r.innerHTML=clientList(S.clients.filter(c=>!q||(c.nom+c.ville+c.tel+c.adr).toLowerCase().includes(q))); } }
   else if(f==='d.obs') curObs().txt=t.value; else if(f==='pk') $('#pk-res').innerHTML=pkList(t.value);
+  else if(f.startsWith('form.emails.')) S.form.emails[+f.slice(12)]=t.value;
   else if(f==='form.siret') S.form.siret=t.value; else if(f.startsWith('form.')) S.form[f.slice(5)]=t.value; else if(f==='d.notes') dossier().notes=t.value; });
 document.addEventListener('change',e=>{ const t=e.target, d=(S.view==='flow'||S.view==='attc')&&dossier();
   if(t.dataset.rel){ S.autoRel=t.checked; toast(S.autoRel?'Relances automatiques activées (simulé)':'Relances automatiques arrêtées'); }
@@ -1023,6 +1099,9 @@ document.addEventListener('toggle',e=>{ const k=e.target.dataset&&e.target.datas
 render(true);
 </script>
 
-<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
+<script>/* Mise à jour automatique : dès qu'une nouvelle version est prête, la page se recharge une fois. */
+if('serviceWorker' in navigator){ const had=!!navigator.serviceWorker.controller; let done=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(had&&!done){ done=true; location.reload(); } });
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{})); }</script>
 </body>
 </html>

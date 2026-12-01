@@ -885,6 +885,8 @@ const thumb=ph=>ph?`<span class="pimg sm" style="width:56px"><img src="${esc(ph)
 ['h1','h2','h3'].forEach(id=>{ const i=S.models.findIndex(x=>x.id===id); if(i<0||S.models.some(x=>x.id===id+'g')) return; const m=S.models[i], g=JSON.parse(JSON.stringify(m));
   g.id=id+'g'; g.name+=' grande hauteur'; g.sub+=' grande hauteur'; g.prop=1; g.lines[0].ht=null; g.lines[0].label=g.lines[0].label.replace('hauteur standard','grande hauteur (pour porte jusqu’à 3 m)');
   m.lines[0].label=m.lines[0].label.replace('hauteur standard','hauteur standard (pour porte jusqu’à 2,50 m)'); S.models.splice(i+1,0,g); });
+/* Dylan, 1er décembre 2026 : déplacement à 60 € HT sur tous les modèles. */
+S.models.forEach(m=>m.lines.forEach(l=>{ if(l.role==='d'&&l.ht==null) l.ht=60; }));
 function hints(d){ const ouv=d.lines.some(l=>l.kind==='presta'), di=d.lines.findIndex(l=>l.role==='d'); let h='';
   if(ouv&&di>=0) h+=`<div class="card warn"><div class="small"><b>Déplacement compté deux fois ?</b> Il est déjà compris dans l’ouverture de porte.</div><button class="btn ghost sm" data-a="delLine" data-v="${di}">Retirer la ligne « Déplacement »</button></div>`;
   if(d.lines.some(l=>l.noCyl)){ const has=k=>d.lines.some(l=>l.cat===k), B=[]; if(!has('cyl')) B.push(['?cyl','Cylindre']); if(!has('prot')) B.push(['Fourniture et installation protecteur de cylindre','Protège-pompe']); if(!has('poig')) B.push(['Fourniture et installation poignée blindée Heracles Salomé','Poignée blindée']);

@@ -407,6 +407,7 @@ textarea.in{min-height:76px; resize:vertical}
 .present .pclose{position:absolute; top:10px; right:max(10px,env(safe-area-inset-right,0px)); width:40px; height:40px; border-radius:50%; border:0; background:rgba(255,255,255,.16); color:#fff; display:grid; place-items:center; z-index:1}
 .present .pclose svg{width:20px; height:20px}
 .present .pfoot{flex:none; border-top:1px solid var(--line); padding:10px var(--gr) 12px var(--gl); display:flex; flex-direction:column; gap:8px; background:#fff}
+.role,.demo{display:none}
 </style>
 
 <div class="wrap">
@@ -855,7 +856,7 @@ V.review=()=>{ const p=CAT[S.review], v=S.valid[p.id], n=Object.keys(S.valid).le
   foot:`<button class="btn" data-a="rvOk">Valider et passer au suivant</button><div class="btns"><button class="btn ghost sm" data-a="rvGo" data-v="-1">Précédent</button><button class="btn ghost sm" data-a="rvGo" data-v="1">Passer</button></div>`}; };
 
 /* ---------- Plus ---------- */
-V.more=()=>({title:'Plus',html:`<div class="list">
+V.more=()=>({title:'Plus',html:`<div class="label">Vue affichée</div><div class="seg" role="group" aria-label="Vue affichée"><button data-a="role" data-v="boss" aria-pressed="${S.role==='boss'}">Dylan</button><button data-a="role" data-v="tech" aria-pressed="${S.role==='tech'}">Technicien</button></div><div class="list">
   ${[['unpaid','Factures non payées',`${pl(unpaid().length,'facture')} à suivre, relances`,I.alert],['compta','Comptabilité','Chiffres du mois et fichiers pour ton comptable',I.doc],['tarifs','Prix des prestations','Ceux de ton site, relus le 29/11/2026',I.key],['review','Valider le catalogue',`${Object.keys(S.valid).length} / ${CAT.length} produits validés`,I.box],['vigil','À vérifier avant la vraie appli','Paiement, factures, signature',I.alert],['about','À propos de cette maquette','Ce qui est simulé',I.doc]]
    .map(x=>`<button class="item" data-a="nav" data-v="${x[0]}"><span class="ic">${x[3]}</span><span><b>${x[1]}</b><span class="m">${x[2]}</span></span><span class="chev">${I.chev}</span></button>`).join('')}</div>`});
 V.atts=()=>({title:'Modèles d’attestations',back:true,html:`<div class="note">Textes proposés, à relire par Dylan. Ils se remplissent tout seuls avec le client, l’adresse et la date.</div>

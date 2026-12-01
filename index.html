@@ -885,6 +885,11 @@ const thumb=ph=>ph?`<span class="pimg sm" style="width:56px"><img src="${esc(ph)
 ['h1','h2','h3'].forEach(id=>{ const i=S.models.findIndex(x=>x.id===id); if(i<0||S.models.some(x=>x.id===id+'g')) return; const m=S.models[i], g=JSON.parse(JSON.stringify(m));
   g.id=id+'g'; g.name+=' grande hauteur'; g.sub+=' grande hauteur'; g.prop=1; g.lines[0].ht=null; g.lines[0].label=g.lines[0].label.replace('hauteur standard','grande hauteur (pour porte jusqu’à 3 m)');
   m.lines[0].label=m.lines[0].label.replace('hauteur standard','hauteur standard (pour porte jusqu’à 2,50 m)'); S.models.splice(i+1,0,g); });
+/* Gâche à répétition de la carénée Sésame (page fournisseur envoyée par Dylan le 1er décembre 2026). Prix à saisir. */
+(()=>{ if(S.models.some(m=>m.id==='hg')) return; const i=S.models.findIndex(m=>m.id==='h2g'), ref=S.models.find(m=>m.id==='h1'); if(i<0||!ref) return; const L=(label,role,x)=>({kind:'libre',label,detail:'',qty:1,ht:null,tva:10,rem:0,pu:null,role,...x}), ph='cat/heracles-gache-repetition.jpg';
+  S.models.splice(i+1,0,{id:'hg',name:ref.group+' Gâche à répétition pour Sésame',group:ref.group,sub:'Gâche à répétition pour Sésame',prop:1,opts:['blanche','marron'],optQ:'Quelle finition ?',photo:ph,trav:[],motifs:[],lines:[
+   L('Fourniture d’une gâche à répétition HERACLES pour serrure carénée Sésame, finition {opt}\nCommande manuelle, sécurité mécanique\nCapot de 105 mm, pour porte jusqu’à 2,50 m','f',{cat:'acc',photo:ph}),
+   L('Forfait de pose de la gâche à répétition\nRéglages et essais avec le client','p'),L('Déplacement serrurier','d')]}); })();
 /* Dylan, 1er décembre 2026 : déplacement à 60 € HT sur tous les modèles. */
 S.models.forEach(m=>m.lines.forEach(l=>{ if(l.role==='d'&&l.ht==null) l.ht=60; }));
 function hints(d){ const ouv=d.lines.some(l=>l.kind==='presta'), di=d.lines.findIndex(l=>l.role==='d'); let h='';

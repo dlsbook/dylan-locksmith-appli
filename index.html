@@ -837,7 +837,7 @@ S.models.forEach(m=>{ if(m.lines.length===3&&m.lines.every(l=>l.kind==='libre'))
   m.lines[0].cyl=/cylindre/i.test(m.group||m.name); m.lines[0].noCyl=/Vachette 3 points|montage à blanc/i.test(m.group||'')&&!/Sans Souci/.test(m.name); } });
 /* Photos du catalogue rattachées aux pièces (même désignation que dans le catalogue de Dylan). */
 const MPH={v1:['Vachette','5000 SPNI'],v3:['Vachette','5000 SPNI'],v2:['Vachette','5000 SGN 2D'],v4:['Vachette','5000 SGN 2D'],h1:['Heracles','=CARENE SR'],h2:['Heracles','=CARENE Y8'],h3:['Heracles','=CARENE PERICLES'],
- c1:['Fichet','=JEU DE CYLINDRE 2D'],c2:['Fichet','=MONOBLOC FOTISIME'],c3:['Fichet','=MONOBLOC FORGE P102'],c4:['Fichet','=MONOBLOC FORGE P135'],c5:['Fichet','=MONOBLOC PALIERIS'],c6:['Fichet','=MONOBLOC 666'],c7:['Fichet','=MONOBLOC 666 BOUTON'],c14:['Fichet','=JEU DE CYLINDRE 690 FICHET'],
+ c2:['Fichet','=MONOBLOC FOTISIME'],c3:['Fichet','=MONOBLOC FORGE P102'],c4:['Fichet','=MONOBLOC FORGE P135'],c5:['Fichet','=MONOBLOC PALIERIS'],c6:['Fichet','=MONOBLOC 666'],c7:['Fichet','=MONOBLOC 666 BOUTON'],
  b1:['Fichet','=MONTAGE A BLANC FORTISSIME'],b2:['Fichet','=MONTAGE A BLANC'],b3:['Fichet','=MONTAGE A BLANC VERTIBAR CONCAVE'],b4:['Fichet','=MONTAGE A BLANC VERTIBAR SX'],b5:['Fichet','=MONTAGE A BLANC VERTIPOINT'],b6:['Fichet','=MONTAGE A BLANC G351'],b7:['Fichet','=SERRURE SANS SOUCI DOUBLE PANNETON'],b8:['Fichet','=SERRURE SANS SOUCI CYLINDRE COMPLET']};
 S.models.forEach(m=>{ const k=MPH[m.id]; if(!k) return; const p=CAT.find(x=>x.marque===k[0]&&(k[1][0]==='='?x.designation===k[1].slice(1):x.designation.includes(k[1]))&&x.photo); if(p){ m.photo=p.photo; m.lines[0].photo=p.photo; } });
 /* Photo de la Vachette 5000 Trilock fournie par Dylan (lien d'un revendeur, 1er décembre 2026). */

@@ -841,7 +841,7 @@ const MPH={v1:['Vachette','5000 SPNI'],v3:['Vachette','5000 SPNI'],v2:['Vachette
  b1:['Fichet','=MONTAGE A BLANC FORTISSIME'],b2:['Fichet','=MONTAGE A BLANC'],b3:['Fichet','=MONTAGE A BLANC VERTIBAR CONCAVE'],b4:['Fichet','=MONTAGE A BLANC VERTIBAR SX'],b5:['Fichet','=MONTAGE A BLANC VERTIPOINT'],b6:['Fichet','=MONTAGE A BLANC G351'],b7:['Fichet','=SERRURE SANS SOUCI DOUBLE PANNETON'],b8:['Fichet','=SERRURE SANS SOUCI CYLINDRE COMPLET']};
 S.models.forEach(m=>{ const k=MPH[m.id]; if(!k) return; const p=CAT.find(x=>x.marque===k[0]&&(k[1][0]==='='?x.designation===k[1].slice(1):x.designation.includes(k[1]))&&x.photo); if(p){ m.photo=p.photo; m.lines[0].photo=p.photo; } });
 /* Photo de la Vachette 5000 Trilock fournie par Dylan (lien d'un revendeur, 1er décembre 2026). */
-S.models.forEach(m=>{ if(m.id==='v1'||m.id==='v2'){ m.photo='cat/vachette-5000.jpg'; m.lines[0].photo=m.photo; } });
+S.models.forEach(m=>{ const ph={v1:'cat/vachette-5000.jpg',v2:'cat/vachette-5000.jpg',v3:'cat/vachette-5900.jpg',v4:'cat/vachette-5900.jpg'}[m.id]; if(ph){ m.photo=ph; m.lines[0].photo=ph; } });
 const thumb=ph=>ph?`<span class="pimg sm" style="width:56px"><img src="${esc(ph)}" alt="" loading="lazy" onerror="this.remove()"></span>`:`<span class="pimg sm" style="width:56px">${I.key}</span>`;
 function hints(d){ const ouv=d.lines.some(l=>l.kind==='presta'), di=d.lines.findIndex(l=>l.role==='d'); let h='';
   if(ouv&&di>=0) h+=`<div class="card warn"><div class="small"><b>Déplacement compté deux fois ?</b> Il est déjà compris dans l’ouverture de porte.</div><button class="btn ghost sm" data-a="delLine" data-v="${di}">Retirer la ligne « Déplacement »</button></div>`;

@@ -867,8 +867,18 @@ S.models.forEach(m=>{ const k=MPH[m.id]; if(!k) return; const p=CAT.find(x=>x.ma
 /* Photo de la Vachette 5000 Trilock fournie par Dylan (lien d'un revendeur, 1er décembre 2026). */
 S.models.forEach(m=>{ const ph={v1:'cat/vachette-5000.jpg',v2:'cat/vachette-5000.jpg',v3:'cat/vachette-5900.jpg',v4:'cat/vachette-5900.jpg'}[m.id]; if(ph){ m.photo=ph; m.lines[0].photo=ph; } });
 const thumb=ph=>ph?`<span class="pimg sm" style="width:56px"><img src="${esc(ph)}" alt="" loading="lazy" onerror="this.remove()"></span>`:`<span class="pimg sm" style="width:56px">${I.key}</span>`;
-/* Prix donnés par Dylan le 1er décembre 2026 : carénées Sésame "fournies posées" (la pose est comprise dans la ligne, donc pas de ligne de pose à part). */
-[['h1',1290],['h2',990]].forEach(([id,p])=>{ const m=S.models.find(x=>x.id===id); if(!m||m.lines.length!==3) return; const l=m.lines[0]; l.label=l.label.replace('Fourniture d’une serrure','Fourniture et pose d’une serrure'); l.ht=p; l.posed=true; m.lines.splice(1,1); delete m.prop; });
+/* Phrases de main-d'œuvre adaptées au type de remplacement (demande de Dylan, 1er décembre 2026). Les cylindres gardent la phrase de son appli actuelle. */
+(()=>{ const E='\nRéglages et essais avec le client', P={
+  v:'Forfait de dépose de l’ancienne serrure et pose de la serrure 3 points en applique\nFixation du coffre, des tringles et des gâches'+E,
+  h:'Forfait de dépose de l’ancienne serrure et pose de la serrure carénée\nMise à la hauteur de la porte, fixation du coffre, des capots et des gâches'+E,
+  b:'Forfait de dépose de l’ancien mécanisme et pose du montage à blanc dans la porte blindée'+E,
+  ss:'Forfait de dépose de l’ancienne serrure et pose de la serrure Sans Souci'+E,
+  pp:'Forfait de pose du protecteur de cylindre\nAjustement et essais avec le client',
+  s:'Forfait de dépose de l’ancienne poignée et pose de l’ensemble blindé'+E };
+  S.models.forEach(m=>{ const l=m.lines.find(x=>x.role==='p'); if(!l) return; const k=/^b[78]$/.test(m.id)?'ss':/^pp\d/.test(m.id)?'pp':(m.id.match(/^([vhbs])\d+$/)||[])[1]; if(P[k]) l.label=P[k]; }); })();
+/* Prix donnés par Dylan le 1er décembre 2026 (HT). Carénées Sésame : fourniture SR 1290, Y8 990. Toutes les carénées : dépose et pose 276,36, déplacement 60. Poignées Salomé : fourniture 190, toutes références. */
+(()=>{ const set=(id,f,p,d)=>{ const m=S.models.find(x=>x.id===id); if(!m||m.lines.length!==3) return; const L=m.lines; if(f!=null) L[0].ht=f; if(p!=null) L[1].ht=p; if(d!=null) L[2].ht=d; if(L.every(l=>l.ht!=null)) delete m.prop; };
+  set('h1',1290,276.36,60); set('h2',990,276.36,60); set('h3',null,276.36,60); ['s1','s2','s3'].forEach(id=>set(id,190)); })();
 /* Demande de Dylan (1er décembre 2026) : une référence « grande hauteur » pour chaque carénée. Standard = porte jusqu'à 2,50 m, grande hauteur = jusqu'à 3 m. Prix de la grande hauteur à saisir. */
 ['h1','h2','h3'].forEach(id=>{ const i=S.models.findIndex(x=>x.id===id); if(i<0||S.models.some(x=>x.id===id+'g')) return; const m=S.models[i], g=JSON.parse(JSON.stringify(m));
   g.id=id+'g'; g.name+=' grande hauteur'; g.sub+=' grande hauteur'; g.prop=1; g.lines[0].ht=null; g.lines[0].label=g.lines[0].label.replace('hauteur standard','grande hauteur (pour porte jusqu’à 3 m)');

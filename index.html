@@ -289,6 +289,8 @@ textarea.in{min-height:76px; resize:vertical}
 .sw::after{content:""; position:absolute; top:3px; left:3px; width:40px; height:40px; border-radius:50%; background:#fff; box-shadow:0 2px 5px rgba(0,0,0,.25); transition:left .2s}
 .sw:checked{background:#34C759}
 .sw:checked::after{left:33px}
+.sw[style*="58px"]::after{width:28px; height:28px}
+.sw[style*="58px"]:checked::after{left:27px}
 .dot{display:inline-block; width:9px; height:9px; border-radius:50%; background:#34C759; margin-right:6px}
 .dot.off{background:#C7C7CC} .dot.busy{background:#FF9F0A}
 .map{border-radius:16px; overflow:hidden; background:#E8EDF2; line-height:0}
@@ -518,6 +520,7 @@ function geo(cp){ cp=String(cp||''); if(CPGEO[cp]) return CPGEO[cp]; if(cp.start
 function km(g,t){ const R=6371,r=x=>x*Math.PI/180,a=Math.sin(r(t.lat-g[0])/2)**2+Math.cos(r(g[0]))*Math.cos(r(t.lat))*Math.sin(r(t.lon-g[1])/2)**2; return 2*R*Math.asin(Math.sqrt(a)); }
 const tech=id=>id==='dylan'?{id,nom:'Dylan'}:TECHS.find(t=>t.id===id);
 const stOf=t=>t.id==='t1'?(S.online?'on':'off'):t.st;
+const canEdit=()=>S.role==='boss'||!!TECHS[0].canPrice;
 const ST={on:'En ligne',busy:'En intervention',off:'Hors ligne'};
 function techsFor(d){ const g=geo(client(d.cid).cp); return TECHS.map(t=>({...t,st:stOf(t),km:km(g,t)})).sort((a,b)=>(a.st==='on'?0:1)-(b.st==='on'?0:1)||a.km-b.km); }
 const fkm=n=>'environ '+n.toLocaleString('fr-FR',{maximumFractionDigits:1})+' km';
@@ -613,7 +616,7 @@ const total=d=>r2(d.lines.reduce((s,l)=>s+lineTTC(l),0));
 const totalHT=d=>r2(d.lines.reduce((s,l)=>s+lineHT(l),0));
 const tvaBy=d=>{ const m={}; d.lines.forEach(l=>{ const k=l.tva??10; m[k]=r2((m[k]||0)+lineTTC(l)-lineHT(l)); }); return Object.entries(m).filter(x=>x[1]); };
 const pct=r=>String(r).replace('.',',')+' %';
-const lineMeta=l=>l.ht!=null?`${l.qty} × ${eur(l.ht)} HT · TVA ${pct(l.tva)}${l.rem?' · remise '+pct(l.rem):''}`:(l.detail||'');
+const lineMeta=l=>l.ht!=null?`${l.qty} × ${eur(l.ht)} HT · TVA ${pct(l.tva)}${l.rem?' · remise '+pct(l.rem):''}${S.role==='boss'&&l.achat!=null?' · achat '+eur(l.achat)+' HT':''}`:(l.detail||'');
 const first=s=>String(s).split('\n')[0];
 const missing=d=>d.lines.some(noPrice);
 const statut=d=>d.sent&&(d.pay||!d.factNo)?['Terminé','']:d.sent?['Attente de règlement','wait']:d.pay?['Payé','']:d.factNo?['Facture à encaisser','wait']:d.sig1?['Devis signé','']:d.devNo?[d.devSent?'Devis envoyé':'À faire signer','wait']:d.cid&&d.acc!=='ok'?(d.tech?['Attente du technicien','wait']:['À attribuer','todo']):['Brouillon','off'];
@@ -824,8 +827,27 @@ S.models=[
  {id:'m2',name:'Porte claquée, porte blindée',lines:[{kind:'presta',key:'claq-b'}],trav:[0],motifs:[]},
  {id:'m3',name:'Porte fermée à clé, porte simple',lines:[{kind:'presta',key:'cle-s'}],trav:[1],motifs:[]},
  {id:'m4',name:'Porte fermée à clé, porte blindée',lines:[{kind:'presta',key:'cle-b'}],trav:[1],motifs:[]}];
+/* Pièces complémentaires tirées du catalogue de Dylan : cylindres Vachette et Heracles, protecteurs, poignées blindées Salomé. {opt} = le choix demandé au moment de l'ajout (dimension, finition). */
+(()=>{ const L=label=>({kind:'libre',label,detail:'',qty:1,ht:null,tva:10,rem:0,pu:null});
+  const PC='Forfait de dépose du cylindre et pose du nouveau cylindre\nRéglage de la visse + débriefing du fonctionnement de celui ci, essai avec le client.', PA='Forfait de dépose de l’ancien matériel et pose du nouveau\nRéglages et essais avec le client';
+  const add=(id,group,sub,label,pose,opts,optQ,ph)=>{ const p=ph&&CAT.find(x=>x.marque===ph[0]&&x.gamme===ph[1]&&x.photo); S.models.push({id,name:group+' '+sub,group,sub,prop:1,opts,optQ,photo:p?p.photo:undefined,lines:[L(label),L(pose),L('Déplacement serrurier')],trav:[],motifs:[]}); };
+  const QD='Quelle dimension ?', QF='Quelle finition ?', R=['32,5/32,5','32,5/37,5','32,5/42,5','32,5/52,5','32,5/62,5','32,5/72,5','42,5/42,5'];
+  const GV='Fourniture et installation cylindre Vachette', GH='Fourniture et installation cylindre Heracles', GP='Fourniture et installation protecteur de cylindre', GS='Fourniture et installation poignée blindée Heracles Salomé';
+  add('r1',GV,'Radial NT','Fourniture d’un cylindre VACHETTE Radial NT, dimension {opt}\nCylindre européen de haute sécurité à clé réversible\nGoupilles multidirectionnelles en acier traité, embase acier\nLivré avec 3 ou 4 clés selon la dimension et carte de propriété',PC,R,QD,['Vachette','RADIAL NT']);
+  add('r2',GV,'Radial NT+','Fourniture d’un cylindre VACHETTE Radial NT+, dimension {opt}\nCylindre européen de haute sécurité à clé réversible\nBouclier anti-perçage en tungstène et insert en acier traité\nLivré avec carte de propriété',PC,R,QD,['Vachette','RADIAL NT +']);
+  add('r3',GV,'Axi’Home','Fourniture d’un cylindre VACHETTE Axi’Home, dimension {opt}\nClé à reproduction interdite sans limite de durée\nGoupilles multidirectionnelles\nLivré avec carte de propriété',PC,['30/30','30/40','30/50','30/60'],QD,['Vachette','AXI HOME']);
+  add('q1',GH,'HQ','Fourniture d’un cylindre HERACLES HQ à profil européen, dimension {opt}\nCylindre conforme à la norme DIN EN 1303',PC,['10/32,5','32,5/32,5','32,5/37,5','32,5/42,5','32,5/52,5','32,5/62,5'],QD,['Heracles','CYLINDRE EUROPÉEN HQ']);
+  add('q2',GH,'SR','Fourniture d’un cylindre HERACLES SR à profil européen, dimension {opt}\nProfil protégé par carte de propriété, clé réversible\nProtection contre le perçage, les coups et le bumping',PC,['30/30','30/40','30/50','30/60','10/30','40/40'],QD,['Heracles','CYLINDRE EUROPÉEN SR']);
+  add('q3',GH,'Y8','Fourniture d’un cylindre HERACLES Y8 à profil européen, dimension {opt}\nProfil protégé par carte de propriété, clé réversible\nAnti-crochetage à 5 goupilles',PC,['30/30','30/40','30/50','30/60','30/30 débrayable','30/40 débrayable'],QD,['Heracles','CYLINDRE EUROPÉEN Y8']);
+  add('q4',GH,'Y7','Fourniture d’un cylindre HERACLES Y7 à profil européen, dimension {opt}\nProfil protégé par carte de propriété, clé réversible\n5 goupilles, finition nickelée',PC,['30/30','30/40','30/50','30/60','40/45','40/40','10/30'],QD,['Heracles','CYLINDRE EUROPÉEN Y7']);
+  add('q5',GH,'Keso 4000 S Omega','Fourniture d’un cylindre HERACLES Keso 4000 S Omega, dimension {opt}\nTrès haute sécurité, technologie Omega anti-copie\nIntroduction verticale de la clé',PC,['30/30','30/40','30/50','30/60','10/30'],QD,['Heracles','CYLINDRE KESO 4000S OMEGA']);
+  add('pp1',GP,'Protège-pompe Vachette','Fourniture d’un protège-pompe VACHETTE, finition {opt}\nProtection extérieure du cylindre pour serrure multipoint',PA,['laiton poli','blanche'],QF,['Vachette','ACCESOIRES']);
+  ['grand modèle','petit modèle','mini modèle'].forEach((x,i)=>add('pp'+(i+2),GP,'Protection magnétique Heracles, '+x,'Fourniture d’une protection magnétique HERACLES, '+x+', finition {opt}\nProtection de l’entrée du cylindre',PA,['inox','laiton poli'],QF,['Heracles','ENSEMBLE BLINDÉ MAGNÉTIQUE']));
+  [['Palière','modèle palière'],['Double béquille','modèle double béquille'],['Borgne','modèle borgne']].forEach((x,i)=>add('s'+(i+1),GS,x[0],'Fourniture d’un ensemble blindé HERACLES Salomé, '+x[1]+', finition {opt}',PA,['argent','champagne','dorée'],'Quelle couleur ?',['Heracles','ENSEMBLE BLINDÉ SALOMÉ']));
+  S.models.forEach(m=>{ if(m.photo) m.lines[0].photo=m.photo; });
+})();
 /* Sous-menus : les modèles d'une même famille sont rangés sous un seul titre, puis on choisit la référence. */
-S.models.forEach(m=>{ const V='Fourniture et installation de la serrure Vachette ', K='Fourniture et installation cylindre Kaba adaptable ';
+S.models.forEach(m=>{ if(m.group) return; const V='Fourniture et installation de la serrure Vachette ', K='Fourniture et installation cylindre Kaba adaptable ';
   const C=[['Fourniture et installation de la serrure carénée Heracles ','Fourniture et installation de la serrure carénée Heracles'],['Fourniture et installation cylindre Fichet d’origine ','Fourniture et installation cylindre Fichet d’origine'],['Fourniture et installation montage à blanc Fichet ','Fourniture et installation montage à blanc Fichet']].find(x=>m.name.startsWith(x[0]));
   if(C){ m.group=C[1]; m.sub=m.name.slice(C[0].length); }
   else if(m.name.startsWith(V)){ m.group='Fourniture et installation de la serrure Vachette 3 points'; m.sub=m.name.slice(V.length); }
@@ -834,7 +856,7 @@ S.models.forEach(m=>{ const V='Fourniture et installation de la serrure Vachette
 S.models.forEach(m=>{ if(m.lines.some(l=>l.label&&l.label.includes('Finition blanche ou marron'))) m.opts=['blanche','marron']; });
 /* Chaque modèle "fourniture + pose + déplacement" est découpé en rôles, pour pouvoir empiler plusieurs pièces sur un devis sans doubler la pose ni le déplacement. */
 S.models.forEach(m=>{ if(m.lines.length===3&&m.lines.every(l=>l.kind==='libre')){ m.lines[0].role='f'; m.lines[1].role='p'; m.lines[2].role='d';
-  m.lines[0].cyl=/cylindre/i.test(m.group||m.name); m.lines[0].noCyl=/Vachette 3 points|montage à blanc/i.test(m.group||'')&&!/Sans Souci/.test(m.name); } });
+  m.lines[0].cyl=/cylindre/i.test(m.group||m.name); m.lines[0].noCyl=/Vachette 3 points|montage à blanc/i.test(m.group||'')&&!/Sans Souci/.test(m.name); const g=m.group||m.name; m.lines[0].cat=/cylindre\b(?!.*protecteur)/i.test(g)&&!/protecteur/i.test(g)?'cyl':/protecteur/i.test(g)?'prot':/poignée/i.test(g)?'poig':'ser'; m.lines[0].cyl=m.lines[0].cat==='cyl'; } });
 /* Photos du catalogue rattachées aux pièces (même désignation que dans le catalogue de Dylan). */
 const MPH={v1:['Vachette','5000 SPNI'],v3:['Vachette','5000 SPNI'],v2:['Vachette','5000 SGN 2D'],v4:['Vachette','5000 SGN 2D'],h1:['Heracles','=CARENE SR'],h2:['Heracles','=CARENE Y8'],h3:['Heracles','=CARENE PERICLES'],
  c2:['Fichet','=MONOBLOC FOTISIME'],c3:['Fichet','=MONOBLOC FORGE P102'],c4:['Fichet','=MONOBLOC FORGE P135'],c5:['Fichet','=MONOBLOC PALIERIS'],c6:['Fichet','=MONOBLOC 666'],c7:['Fichet','=MONOBLOC 666 BOUTON'],
@@ -845,15 +867,16 @@ S.models.forEach(m=>{ const ph={v1:'cat/vachette-5000.jpg',v2:'cat/vachette-5000
 const thumb=ph=>ph?`<span class="pimg sm" style="width:56px"><img src="${esc(ph)}" alt="" loading="lazy" onerror="this.remove()"></span>`:`<span class="pimg sm" style="width:56px">${I.key}</span>`;
 function hints(d){ const ouv=d.lines.some(l=>l.kind==='presta'), di=d.lines.findIndex(l=>l.role==='d'); let h='';
   if(ouv&&di>=0) h+=`<div class="card warn"><div class="small"><b>Déplacement compté deux fois ?</b> Il est déjà compris dans l’ouverture de porte.</div><button class="btn ghost sm" data-a="delLine" data-v="${di}">Retirer la ligne « Déplacement »</button></div>`;
-  if(d.lines.some(l=>l.noCyl)&&!d.lines.some(l=>l.cyl)) h+=`<div class="card hl" style="background:var(--tint)"><div class="small"><b>Serrure fournie sans cylindre.</b> Pense à ajouter le cylindre : la pose et le déplacement ne seront pas comptés une deuxième fois.</div><button class="btn dark sm" data-a="pickModel">Ajouter un cylindre</button></div>`;
+  if(d.lines.some(l=>l.noCyl)){ const has=k=>d.lines.some(l=>l.cat===k), B=[]; if(!has('cyl')) B.push(['?cyl','Cylindre']); if(!has('prot')) B.push(['Fourniture et installation protecteur de cylindre','Protège-pompe']); if(!has('poig')) B.push(['Fourniture et installation poignée blindée Heracles Salomé','Poignée blindée']);
+    if(B.length) h+=`<div class="card hl" style="background:var(--tint)"><div class="small"><b>Compléter cette serrure</b> · elle est fournie sans cylindre. La pose et le déplacement ne seront pas comptés une deuxième fois.</div><div class="trio" style="grid-template-columns:repeat(${B.length},minmax(0,1fr))">${B.map(b=>`<button class="btn dark sm" data-a="pickModel" data-v="${esc(b[0])}">${b[1]}</button>`).join('')}</div></div>`; }
   return h; }
-const modelGroups=()=>[...new Set(S.models.map(m=>m.group||''))];
+const modelGroups=()=>{ const G=[...new Set(S.models.map(m=>m.group||''))]; return [...G.filter(g=>g!=='Ouverture de porte'),...G.filter(g=>g==='Ouverture de porte')]; };
 const modelRow=m=>`<button class="pkrow" style="grid-template-columns:auto minmax(0,1fr) auto" data-a="useModel" data-v="${m.id}">${thumb(m.photo)}<span><b>${esc(m.group?m.sub:m.name)}</b><br><span class="m">${esc(modelSum(m))}</span></span><span class="chev">${I.chev}</span></button>`;
 const modelSum=m=>(m.lines.every(l=>l.kind==='presta')?'Tarif du site selon le code postal':m.lines.some(noPrice)?'Prix à saisir':eur(r2(m.lines.reduce((s,l)=>s+lineTTC(l),0)))+' TTC')+' · '+pl(m.lines.length,'ligne')+(m.conf?' · lignes à confirmer':'')+(m.prop?' · proposition':'');
 function lineSheet(key,l,info){ const neu=key==='new'||String(key).startsWith('p:');
   sheet(`<b class="h2" style="font-size:22px">${neu?'Nouvelle ligne':'Modifier la ligne'}</b>${info?`<div class="note">${info}</div>`:''}${key==='new'&&!l.label?`<div class="label">Lignes fréquentes</div><div class="chips">${S.quick.map((q,i)=>`<button data-a="quickFill" data-v="${i}" style="background:var(--surface-2)">${esc(q)}</button>`).join('')}</div>`:''}
    <label class="field"><span>Désignation</span><textarea class="in" id="ln-lab" style="min-height:${neu?84:150}px">${esc(l.label||'')}</textarea></label>
-   <div class="two" style="grid-template-columns:1fr 1fr"><label class="field"><span>Prix unitaire HT</span><input class="in" id="ln-ht" inputmode="decimal" placeholder="Montant en euros" value="${l.ht??''}"></label><label class="field"><span>Quantité</span><input class="in" id="ln-q" inputmode="numeric" value="${l.qty||1}"></label></div>
+   <div class="two" style="grid-template-columns:1fr 1fr"><label class="field"><span>Prix unitaire HT</span><input class="in" id="ln-ht" inputmode="decimal" placeholder="Montant en euros" value="${l.ht??''}"></label><label class="field"><span>Quantité</span><input class="in" id="ln-q" inputmode="numeric" value="${l.qty||1}"></label></div>${S.role==='boss'?`<label class="field"><span>Prix d’achat HT · visible par Dylan seulement</span><input class="in" id="ln-ac" inputmode="decimal" placeholder="Facultatif" value="${l.achat??''}"></label>`:''}
    <div class="two" style="grid-template-columns:1fr 1fr"><label class="field"><span>TVA</span><select class="in" id="ln-tva">${[10,20,5.5,0].map(r=>`<option value="${r}" ${(l.tva??10)===r?'selected':''}>${pct(r)}</option>`).join('')}</select></label><label class="field"><span>Remise %</span><input class="in" id="ln-rem" inputmode="decimal" value="${l.rem||0}"></label></div>
    <button class="btn" data-a="lineOk" data-v="${key}">Valider</button><button class="btn ghost" data-a="closeSheet">Annuler</button>`); }
 const F=[];
@@ -873,9 +896,9 @@ F[1]=d=>{ const has=k=>d.lines.some(l=>l.key===k);
    ${d.zone?`<div class="row between small"><span class="muted">Tarif du site (${esc(c.cp)})</span><b>${zl}</b></div>`
     :`<div class="card warn"><b class="small">Code postal hors Paris et Île-de-France (${esc(c.cp)})</b><div class="chips">${ZONES.map(z=>`<button data-a="zone" data-v="${z.k}">${z.t}<small>${z.s}</small></button>`).join('')}</div></div>`}
    <div class="prest sm">${PREST.map(p=>`<button class="pbtn" data-a="presta" data-v="${p.k}" aria-pressed="${has(p.k)}"><span><b>${p.t}</b><br>${p.s}</span><strong>${eur(prixP(p,d.zone,d.soir))}</strong></button>`).join('')}</div>
-   <div class="trio"><button class="btn dark sm" data-a="pickModel">${I.doc} Pièces</button><button class="btn ghost sm" data-a="pickProd">${I.box} Produit</button><button class="btn ghost sm" data-a="freeLine">${I.pen} Ligne</button></div>
-   ${d.lines.length?`<div class="list">${d.lines.map((l,i)=>`<div class="line"><div><b style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(first(l.label))}</b>${lineMeta(l)?`<span class="m">${esc(lineMeta(l))}</span>`:''}</div><span class="num">${noPrice(l)?'<span class="chip todo">Prix à saisir</span>':eur(lineTTC(l))}</span>
-     <div class="lf"><span class="qty"><button data-a="qty" data-v="${i}|-1" aria-label="Moins">−</button><b>${l.qty}</b><button data-a="qty" data-v="${i}|1" aria-label="Plus">+</button></span>${l.kind!=='presta'?`<button class="link" data-a="editLine" data-v="${i}">Modifier la ligne</button>`:''}<button class="del" data-a="delLine" data-v="${i}" aria-label="Supprimer la ligne">${I.trash}</button></div></div>`).join('')}</div>`:'<div class="note" style="text-align:center">Touchez une prestation, un modèle, ou ajoutez une ligne.</div>'}
+   ${canEdit()?`<div class="trio"><button class="btn dark sm" data-a="pickModel">${I.doc} Pièces</button><button class="btn ghost sm" data-a="pickProd">${I.box} Catalogue</button><button class="btn ghost sm" data-a="freeLine">${I.pen} Ligne</button></div>`:`<div class="trio" style="grid-template-columns:1fr 1fr"><button class="btn dark sm" data-a="pickModel">${I.doc} Pièces</button><button class="btn ghost sm" data-a="pickProd">${I.box} Catalogue</button></div>`}
+   ${d.lines.length?`<div class="list">${d.lines.map((l,i)=>`<div class="line"><div><b style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(first(l.label))}</b>${lineMeta(l)?`<span class="m">${esc(lineMeta(l))}</span>`:''}</div><span class="num">${noPrice(l)?`<span class="chip todo">${canEdit()?'Prix à saisir':'Prix à fixer par Dylan'}</span>`:eur(lineTTC(l))}</span>
+     <div class="lf"><span class="qty"><button data-a="qty" data-v="${i}|-1" aria-label="Moins">−</button><b>${l.qty}</b><button data-a="qty" data-v="${i}|1" aria-label="Plus">+</button></span>${l.kind!=='presta'&&canEdit()?`<button class="link" data-a="editLine" data-v="${i}">Modifier la ligne</button>`:''}<button class="del" data-a="delLine" data-v="${i}" aria-label="Supprimer la ligne">${I.trash}</button></div></div>`).join('')}</div>`:'<div class="note" style="text-align:center">Touchez une prestation, un modèle, ou ajoutez une ligne.</div>'}
    ${hints(d)}
    ${obsBlock(d.obs,'Observations et travaux')}
    ${acBlock(d)}
@@ -970,7 +993,7 @@ V.review=()=>{ const p=CAT[S.review], v=S.valid[p.id], n=Object.keys(S.valid).le
 
 /* ---------- Plus ---------- */
 V.more=()=>({title:'Plus',html:`<div class="label">Vue affichée</div><div class="seg" role="group" aria-label="Vue affichée"><button data-a="role" data-v="boss" aria-pressed="${S.role==='boss'}">Dylan</button><button data-a="role" data-v="tech" aria-pressed="${S.role==='tech'}">Technicien</button></div><div class="list">
-  ${[['models','Devis modèles',`${S.models.length} devis tout prêts`,I.pen],['unpaid','Factures non payées',`${pl(unpaid().length,'facture')} à suivre, relances`,I.alert],['compta','Comptabilité','Chiffres du mois et fichiers pour ton comptable',I.doc],['tarifs','Prix des prestations','Ceux de ton site, relus le 29/11/2026',I.key],['review','Valider le catalogue',`${Object.keys(S.valid).length} / ${CAT.length} produits validés`,I.box],['vigil','À vérifier avant la vraie appli','Paiement, factures, signature',I.alert],['about','À propos de cette maquette','Ce qui est simulé',I.doc]]
+  ${[...(S.role==='boss'?[['techs','Techniciens et droits','Qui peut modifier les prix',I.users]]:[]),['models','Pièces et devis modèles',`${S.models.length} devis tout prêts`,I.pen],['unpaid','Factures non payées',`${pl(unpaid().length,'facture')} à suivre, relances`,I.alert],['compta','Comptabilité','Chiffres du mois et fichiers pour ton comptable',I.doc],['tarifs','Prix des prestations','Ceux de ton site, relus le 29/11/2026',I.key],['review','Valider le catalogue',`${Object.keys(S.valid).length} / ${CAT.length} produits validés`,I.box],['vigil','À vérifier avant la vraie appli','Paiement, factures, signature',I.alert],['about','À propos de cette maquette','Ce qui est simulé',I.doc]]
    .map(x=>`<button class="item" data-a="nav" data-v="${x[0]}"><span class="ic">${x[3]}</span><span><b>${x[1]}</b><span class="m">${x[2]}</span></span><span class="chev">${I.chev}</span></button>`).join('')}</div>`});
 V.atts=()=>({title:'Modèles d’attestations',back:true,html:`<div class="note">Textes proposés, à relire par Dylan. Ils se remplissent tout seuls avec le client, l’adresse et la date.</div>
   ${ATT.map(a=>`<div class="card"><b>${a.t}</b><div class="small">« Je soussigné, Dylan Locksmith, artisan serrurier, atteste ${a.b} »</div></div>`).join('')}
@@ -990,7 +1013,10 @@ V.unpaid=()=>{ const U=unpaid().sort((a,b)=>late(b)-late(a));
      <button class="link" data-a="openDoc" data-v="${d.id}|facture">Voir la facture</button></div>`; }).join('')||'<div class="note">Toutes les factures sont payées.</div>'}</div>
   <div class="note">Simulation : aucune relance n’est envoyée.</div>`}; };
 V.models=()=>({title:'Devis modèles',back:true,html:`<div class="note">Des devis tout prêts, à utiliser en une touche. Ils sont rangés par sous-menus : un titre, puis la référence à choisir. Le Kaba Vak est recopié de ton appli actuelle ; les trois autres Kaba reprennent ses lignes, à confirmer.</div>
-  <div class="list">${modelGroups().map(g=>(g?`<div class="label" style="padding-top:6px">${esc(g)}</div>`:'<div class="label" style="padding-top:6px">Mes modèles</div>')+S.models.filter(m=>(m.group||'')===g).map(m=>`<div class="card"><div class="row between" style="align-items:flex-start"><b>${esc(m.group?m.sub:m.name)}</b><button class="del" data-a="delModel" data-v="${m.id}" aria-label="Supprimer ce modèle">${I.trash}</button></div><div class="small muted">${esc(modelSum(m))}</div>${m.trav.length+m.motifs.length?`<div class="small">${obsLines({trav:m.trav,motifs:m.motifs,txt:''}).map(esc).join(' ')}</div>`:''}</div>`).join('')).join('')||'<div class="note">Aucun modèle pour l’instant.</div>'}</div>`});
+  <div class="list">${modelGroups().map(g=>(g?`<div class="label" style="padding-top:6px">${esc(g)}</div>`:'<div class="label" style="padding-top:6px">Mes modèles</div>')+S.models.filter(m=>(m.group||'')===g).map(m=>`<div class="card"><div class="row between" style="align-items:flex-start"><b>${esc(m.group?m.sub:m.name)}</b><button class="del" data-a="delModel" data-v="${m.id}" aria-label="Supprimer ce modèle">${I.trash}</button></div><div class="small muted">${esc(modelSum(m))}</div>${S.role==='boss'&&m.lines.some(l=>l.kind==='libre')?`<button class="btn ghost sm" data-a="modelPrices" data-v="${m.id}">Fixer les prix</button>`:''}${m.trav.length+m.motifs.length?`<div class="small">${obsLines({trav:m.trav,motifs:m.motifs,txt:''}).map(esc).join(' ')}</div>`:''}</div>`).join('')).join('')||'<div class="note">Aucun modèle pour l’instant.</div>'}</div>`});
+V.techs=()=>({title:'Techniciens et droits',back:true,html:`<div class="note">Les techniciens ne voient jamais tes prix d’achat. Par défaut ils utilisent les prix de vente que tu as fixés, sans pouvoir les changer. Tu peux autoriser certains d’entre eux à modifier les prix.</div>
+  <div class="list">${TECHS.map(t=>`<div class="card"><div class="row between"><div class="row"><span class="ico" style="border-radius:50%;background:var(--navy);color:var(--yellow);font-weight:700">${t.nom[0]}</span><div><b>${t.nom} ${exTag}</b><div class="small muted">${t.canPrice?'Peut modifier les prix de vente':'Prix de vente imposés'}</div></div></div><input type="checkbox" class="sw" style="width:58px;height:34px" id="tp-${t.id}" data-tp="${t.id}" ${t.canPrice?'checked':''} aria-label="${t.nom} peut modifier les prix"></div></div>`).join('')}</div>
+  <div class="note">Dans la maquette, la vue « Technicien » montre ce que voit Alex.</div>`});
 V.compta=()=>{ const Fa=S.dossiers.filter(d=>d.factNo).sort((a,b)=>a.factNo<b.factNo?-1:1), by={};
   S.dossiers.forEach(d=>{ if(d.ac.paidAt) by[d.ac.m]=(by[d.ac.m]||0)+d.ac.paid; if(d.pay){ const m=d.pay.m.startsWith('Carte')?'Carte bancaire':d.pay.m; by[m]=(by[m]||0)+due(d); } });
   const fact=Fa.reduce((s,d)=>s+total(d),0), enc=Object.values(by).reduce((s,n)=>s+n,0), reste=unpaid().reduce((s,d)=>s+due(d),0);
@@ -1070,21 +1096,30 @@ const A={
  presentSign:()=>{ const p=$('.pscroll'); p.scrollTop=p.scrollHeight; },
  presentDone:()=>{ S.present=null; A.next(); },
  pickModel:g=>{ const G=modelGroups();
+   if(g==='?cyl'){ const C=G.filter(x=>S.models.some(m=>m.group===x&&m.lines[0].cat==='cyl')), o=x=>/Vachette/.test(x)?0:/Heracles/.test(x)?1:2; C.sort((a,b)=>o(a)-o(b));
+     return sheet(`<button class="link" data-a="pickModel">‹ Toutes les pièces</button><b class="h2" style="font-size:20px">Quel cylindre ?</b><div>${C.map(x=>`<button class="pkrow" style="grid-template-columns:auto minmax(0,1fr) auto" data-a="pickModel" data-v="${esc(x)}">${thumb((S.models.find(m=>m.group===x&&m.photo)||{}).photo)}<span><b>${esc(x.replace('Fourniture et installation ',''))}</b><br><span class="m">${pl(S.models.filter(m=>m.group===x).length,'référence')}</span></span><span class="chev">${I.chev}</span></button>`).join('')}</div><button class="btn ghost" data-a="closeSheet">Fermer</button>`); }
    if(g) return sheet(`<button class="link" data-a="pickModel">‹ Tous les modèles</button><b class="h2" style="font-size:20px">${esc(g)}</b><div class="small muted">Choisis la référence.</div><div>${S.models.filter(m=>m.group===g).map(modelRow).join('')}</div><button class="btn ghost" data-a="closeSheet">Fermer</button>`);
    { const d0=S.view==='flow'&&dossier(), nf=d0?d0.lines.length:0; sheet(`<div class="row between"><b class="h2" style="font-size:22px">Pièces et modèles</b>${nf?`<span class="chip">${pl(nf,'ligne')} sur le devis</span>`:''}</div><div class="small muted">Ajoute autant de pièces que tu veux : la pose et le déplacement ne sont comptés qu’une fois.</div><div>${G.filter(Boolean).map(x=>`<button class="pkrow" style="grid-template-columns:auto minmax(0,1fr) auto" data-a="pickModel" data-v="${esc(x)}">${thumb((S.models.find(m=>m.group===x&&m.photo)||{}).photo)}<span><b>${esc(x)}</b><br><span class="m">${pl(S.models.filter(m=>m.group===x).length,'référence')}</span></span><span class="chev">${I.chev}</span></button>`).join('')}${S.models.filter(m=>!m.group).map(modelRow).join('')}${S.models.length?'':'<div class="note">Aucun modèle enregistré.</div>'}</div><button class="btn" data-a="closeSheet">Terminé</button>`); } },
  useModel:v=>{ const [id,opt]=String(v).split('|'), d=dossier(), m=S.models.find(x=>x.id===id);
-   if(m.opts&&!opt) return sheet(`<b class="h2" style="font-size:20px">${esc(m.group?m.sub:m.name)}</b><div class="small muted">Quelle couleur pour ce devis ?</div>${m.opts.map(o=>`<button class="btn ghost" data-a="useModel" data-v="${m.id}|${o}">${o[0].toUpperCase()+o.slice(1)}</button>`).join('')}<button class="btn ghost" data-a="closeSheet">Annuler</button>`);
+   if(m.opts&&!opt) return sheet(`<b class="h2" style="font-size:20px">${esc(m.group?m.sub:m.name)}</b><div class="small muted">${m.optQ||'Quelle couleur pour ce devis ?'}</div>${m.opts.map(o=>`<button class="btn ghost" data-a="useModel" data-v="${m.id}|${o}">${o[0].toUpperCase()+o.slice(1)}</button>`).join('')}<button class="btn ghost" data-a="closeSheet">Annuler</button>`);
    const skip=new Set(), ouv=d.lines.some(x=>x.kind==='presta');
    m.lines.forEach(l=>{ if(l.kind==='presta'){ if(!d.lines.some(x=>x.key===l.key)) d.lines.push(prestLine(l.key,d.zone,d.soir)); }
      else if(l.role==='p'&&d.lines.some(x=>x.role==='p')){ const e=d.lines.find(x=>x.role==='p'); if(e.ht==null&&!m.lines[0].cyl) e.label=l.label; skip.add('la pose'); }
      else if(l.role==='d'&&(ouv||d.lines.some(x=>x.role==='d'))) skip.add('le déplacement');
-     else d.lines.push({...l,label:opt?l.label.replace('Finition blanche ou marron','Finition '+opt):l.label}); });
+     else d.lines.push({...l,label:opt?l.label.replace('Finition blanche ou marron','Finition '+opt).replace('{opt}',opt):l.label}); });
    d.obs.trav=[...new Set([...d.obs.trav,...m.trav])].sort((a,b)=>a-b); d.obs.motifs=[...new Set([...d.obs.motifs,...m.motifs])]; render(); A.pickModel(); toast(skip.size?'Ajouté sans doublon : '+[...skip].join(' et ')+(skip.size>1?' sont':' est')+' déjà sur le devis':'Ajouté au devis'); },
  saveModel:()=>{ const d=dossier(); if(!d.lines.length) return toast('Ajoute d’abord des lignes au devis'); sheet(`<b class="h2" style="font-size:22px">Nouveau modèle</b><div class="small muted">Les lignes, les prix, les travaux et les motifs de ce devis seront gardés.</div><label class="field"><span>Nom du modèle</span><input class="in" id="md-name" placeholder="Exemple : cylindre haute sécurité, porte blindée"></label><label class="field"><span>Ranger dans un sous-menu</span><select class="in" id="md-group"><option value="">Aucun : visible directement</option>${modelGroups().filter(Boolean).map(g=>`<option>${esc(g)}</option>`).join('')}</select></label><button class="btn" data-a="saveModelOk">Enregistrer le modèle</button><button class="btn ghost" data-a="closeSheet">Annuler</button>`); },
  saveModelOk:()=>{ const n=$('#md-name').value.trim(), d=dossier(); if(!n) return toast('Donne un nom au modèle'); S.models.unshift({id:'m'+Date.now(),name:n,group:$('#md-group').value,sub:n,lines:d.lines.map(l=>l.kind==='presta'?{kind:'presta',key:l.key}:{...l}),trav:[...d.obs.trav],motifs:[...d.obs.motifs]}); sheet(''); toast('Modèle « '+n+' » enregistré'); },
  delModel:id=>{ S.models=S.models.filter(m=>m.id!==id); render(); toast('Modèle supprimé'); },
  addMail:()=>{ S.form.emails.push(''); render(); },
  quickFill:i=>{ $('#ln-lab').value=S.quick[+i]; $('#ln-ht').focus(); },
+ modelPrices:id=>{ const m=S.models.find(x=>x.id===id);
+   sheet(`<b class="h2" style="font-size:20px">Prix · ${esc(m.group?m.sub:m.name)}</b><div class="small muted">Prix HT. Le prix d’achat n’est visible que par toi.</div>${m.lines.map((l,i)=>l.kind!=='libre'?'':`<div class="card" style="background:var(--surface-2);box-shadow:none"><b class="small">${esc(first(l.label))}</b><div class="two" style="grid-template-columns:1fr 1fr"><label class="field"><span>Vente HT</span><input class="in" id="mp-v-${i}" inputmode="decimal" value="${l.ht??''}"></label>${l.role==='f'||!l.role?`<label class="field"><span>Achat HT</span><input class="in" id="mp-a-${i}" inputmode="decimal" value="${l.achat??''}"></label>`:'<span></span>'}</div></div>`).join('')}
+    <label class="check" style="padding:0"><input type="checkbox" id="mp-all" checked><span>Appliquer la pose et le déplacement aux autres pièces qui ont le même texte</span></label>
+    <button class="btn" data-a="modelPricesOk" data-v="${id}">Enregistrer les prix</button><button class="btn ghost" data-a="closeSheet">Annuler</button>`); },
+ modelPricesOk:id=>{ const m=S.models.find(x=>x.id===id), all=$('#mp-all').checked; m.lines.forEach((l,i)=>{ const v=$('#mp-v-'+i); if(!v) return; l.ht=num(v.value); const a=$('#mp-a-'+i); if(a){ const n=num(a.value); if(n!=null) l.achat=n; else delete l.achat; }
+     if(all&&(l.role==='p'||l.role==='d')&&l.ht!=null) S.models.forEach(o=>o.lines.forEach(x=>{ if(x.role===l.role&&x.label===l.label) x.ht=l.ht; })); });
+   delete m.prop; sheet(''); render(); toast('Prix enregistrés'); },
  back, tab:v=>tab(v), role:v=>{ S.role=v; tab('home'); },
  assign:v=>{ const d=dossier(); d.tech=v; d.acc=v==='dylan'?'ok':'pending'; render(true); toast(v==='dylan'?'Intervention pour toi':'Intervention envoyée à '+tech(v).nom+' (simulé)'); },
  unassign:()=>{ const d=dossier(); d.tech=null; d.acc=null; render(true); },
@@ -1099,9 +1134,11 @@ const A={
  presta:k=>{ const d=dossier(); const i=d.lines.findIndex(l=>l.key===k); if(i>=0) d.lines.splice(i,1); else { d.lines.push(prestLine(k,d.zone,d.soir)); const j=k.startsWith('claq')?0:1; if(!d.obs.trav.includes(j)) d.obs.trav=[...d.obs.trav,j].sort((a,b)=>a-b); } render(); },
  qty:v=>{ const [i,n]=v.split('|').map(Number); const l=dossier().lines[i]; l.qty=Math.max(1,l.qty+n); render(); },
  delLine:i=>{ dossier().lines.splice(+i,1); render(); },
- pickProd:()=>sheet(`<b class="h2" style="font-size:22px">Produit du catalogue</b><label class="search">${I.search}<input id="pk-q" placeholder="Marque, gamme, modèle" data-f="pk" aria-label="Chercher un produit"></label><div id="pk-res">${pkList('')}</div><button class="btn ghost" data-a="closeSheet">Fermer</button>`),
+ pickProd:()=>{ S.pick=true; go('cat'); },
  gamme:v=>go('gamme',{gk:v}), brand:v=>{S.brand=v; render()}, type:v=>{S.type=v; render()},
- addProd:id=>{ const p=CAT.find(x=>x.id===id), v=S.valid[id]; lineSheet('p:'+id,{label:`${p.marque} ${p.gamme||''} — ${v?.des||p.designation}${p.finition?' · '+p.finition:''}`.replace(/\s+/g,' ')+'\nFourniture et pose',ht:v?.prix,qty:1,tva:10,rem:0},p.prixHT==null?'':'Prix du catalogue fournisseur : '+eur(p.prixHT)+' HT. Le prix client reste à saisir.'); },
+ addProd:id=>{ const p=CAT.find(x=>x.id===id), v=S.valid[id];
+   if(!canEdit()){ const d=dossier(); d.lines.push({kind:'produit',key:id,label:`${p.marque} ${p.gamme||''} — ${v?.des||p.designation}${p.finition?' · '+p.finition:''}`.replace(/\s+/g,' ')+'\nFourniture et pose',detail:'',qty:1,ht:v?v.prix:null,tva:10,rem:0,pu:null,photo:p.photo}); while(S.view!=='flow'&&S.stack.length){ Object.assign(S,S.stack.pop()); } S.pick=false; render(); return toast(v?'Produit ajouté au devis':'Produit ajouté : prix à fixer par Dylan'); }
+   lineSheet('p:'+id,{label:`${p.marque} ${p.gamme||''} — ${v?.des||p.designation}${p.finition?' · '+p.finition:''}`.replace(/\s+/g,' ')+'\nFourniture et pose',ht:v?.prix,qty:1,tva:10,rem:0},p.prixHT==null?'':'Prix du catalogue fournisseur : '+eur(p.prixHT)+' HT. Le prix client reste à saisir.'); },
  freeLine:()=>lineSheet('new',{label:'',qty:1,tva:10,rem:0}),
  editLine:i=>lineSheet(i,dossier().lines[i]),
  lineOk:v=>{ const lab=$('#ln-lab').value.trim(), ht=num($('#ln-ht').value), q=Math.max(1,parseInt($('#ln-q').value)||1), tva=+$('#ln-tva').value, rem=Math.min(100,Math.max(0,parseFloat(String($('#ln-rem').value).replace(',','.'))||0)), d=dossier();
@@ -1109,6 +1146,7 @@ const A={
    if(v==='new') d.lines.push({kind:'libre',label:lab,detail:'',qty:q,ht,tva,rem,pu:null});
    else if(String(v).startsWith('p:')) d.lines.push({kind:'produit',key:v.slice(2),label:lab,detail:'',qty:q,ht,tva,rem,pu:null});
    else Object.assign(d.lines[+v],{label:lab,qty:q,ht,tva,rem});
+   { const tl=(v==='new'||String(v).startsWith('p:'))?d.lines[d.lines.length-1]:d.lines[+v]; if($('#ln-ac')){ const a=num($('#ln-ac').value); if(a!=null) tl.achat=a; else delete tl.achat; } }
    sheet(''); while(S.view!=='flow'&&S.stack.length){ Object.assign(S,S.stack.pop()); } S.pick=false; render(); toast(String(v).startsWith('p:')?'Produit ajouté au devis':'Ligne enregistrée'); },
  goStep:i=>{ const d=dossier(); i=+i; if(i>maxStep(d)) return; if(i===0&&d.devNo) return toast('Le client ne change plus une fois le devis émis'); d.step=i; render(true); },
  next:()=>{ const d=dossier();
@@ -1135,7 +1173,8 @@ document.addEventListener('input',e=>{ const t=e.target, f=t.dataset.f; if(!f) r
   else if(f.startsWith('form.emails.')) S.form.emails[+f.slice(12)]=t.value;
   else if(f==='form.siret') S.form.siret=t.value; else if(f.startsWith('form.')) S.form[f.slice(5)]=t.value; else if(f==='d.notes') dossier().notes=t.value; });
 document.addEventListener('change',e=>{ const t=e.target, d=(S.view==='flow'||S.view==='attc')&&dossier();
-  if(t.dataset.rel){ S.autoRel=t.checked; toast(S.autoRel?'Relances automatiques activées (simulé)':'Relances automatiques arrêtées'); }
+  if(t.dataset.tp){ const x=TECHS.find(y=>y.id===t.dataset.tp); x.canPrice=t.checked; render(); toast(x.nom+(x.canPrice?' peut modifier les prix':' ne peut plus modifier les prix')); }
+  else if(t.dataset.rel){ S.autoRel=t.checked; toast(S.autoRel?'Relances automatiques activées (simulé)':'Relances automatiques arrêtées'); }
   else if(t.dataset.on){ S.online=t.checked; render(); toast(S.online?'Tu es en ligne':'Tu es hors ligne'); }
   else if(t.dataset.ac==='on'){ d.ac.on=t.checked; render(); }
   else if(t.dataset.ac==='val'){ const a=d.ac, tt=total(d); let n=num(t.value)||0;

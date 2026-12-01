@@ -1130,9 +1130,12 @@ document.addEventListener('toggle',e=>{ const k=e.target.dataset&&e.target.datas
 render(true);
 </script>
 
-<script>/* Mise à jour automatique : dès qu'une nouvelle version est prête, la page se recharge une fois. */
-if('serviceWorker' in navigator){ const had=!!navigator.serviceWorker.controller; let done=false;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(had&&!done){ done=true; location.reload(); } });
+<script>/* Mise à jour : jamais de rechargement automatique (il ferait perdre le devis en cours). Un bandeau propose la nouvelle version, et c'est l'utilisateur qui la lance. */
+if('serviceWorker' in navigator){ const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!had||document.getElementById('upd')) return;
+    const b=document.createElement('button'); b.id='upd'; b.textContent='Nouvelle version prête · toucher pour mettre à jour';
+    b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99;border:0;border-radius:999px;background:#140E33;color:#fff;font:600 13px -apple-system,BlinkMacSystemFont,sans-serif;padding:10px 16px;box-shadow:0 6px 20px rgba(20,14,51,.3);max-width:92%';
+    b.onclick=()=>location.reload(); document.body.appendChild(b); });
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{})); }</script>
 </body>
 </html>

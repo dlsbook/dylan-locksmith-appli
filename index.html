@@ -867,6 +867,8 @@ S.models.forEach(m=>{ const k=MPH[m.id]; if(!k) return; const p=CAT.find(x=>x.ma
 /* Photo de la Vachette 5000 Trilock fournie par Dylan (lien d'un revendeur, 1er décembre 2026). */
 S.models.forEach(m=>{ const ph={v1:'cat/vachette-5000.jpg',v2:'cat/vachette-5000.jpg',v3:'cat/vachette-5900.jpg',v4:'cat/vachette-5900.jpg'}[m.id]; if(ph){ m.photo=ph; m.lines[0].photo=ph; } });
 const thumb=ph=>ph?`<span class="pimg sm" style="width:56px"><img src="${esc(ph)}" alt="" loading="lazy" onerror="this.remove()"></span>`:`<span class="pimg sm" style="width:56px">${I.key}</span>`;
+/* Prix donnés par Dylan le 1er décembre 2026 : carénées Sésame "fournies posées" (la pose est comprise dans la ligne, donc pas de ligne de pose à part). */
+[['h1',1290],['h2',990]].forEach(([id,p])=>{ const m=S.models.find(x=>x.id===id); if(!m||m.lines.length!==3) return; const l=m.lines[0]; l.label=l.label.replace('Fourniture d’une serrure','Fourniture et pose d’une serrure'); l.ht=p; l.posed=true; m.lines.splice(1,1); delete m.prop; });
 function hints(d){ const ouv=d.lines.some(l=>l.kind==='presta'), di=d.lines.findIndex(l=>l.role==='d'); let h='';
   if(ouv&&di>=0) h+=`<div class="card warn"><div class="small"><b>Déplacement compté deux fois ?</b> Il est déjà compris dans l’ouverture de porte.</div><button class="btn ghost sm" data-a="delLine" data-v="${di}">Retirer la ligne « Déplacement »</button></div>`;
   if(d.lines.some(l=>l.noCyl)){ const has=k=>d.lines.some(l=>l.cat===k), B=[]; if(!has('cyl')) B.push(['?cyl','Cylindre']); if(!has('prot')) B.push(['Fourniture et installation protecteur de cylindre','Protège-pompe']); if(!has('poig')) B.push(['Fourniture et installation poignée blindée Heracles Salomé','Poignée blindée']);
@@ -1108,7 +1110,7 @@ const A={
    if(m.opts&&!opt) return sheet(`<b class="h2" style="font-size:20px">${esc(m.group?m.sub:m.name)}</b><div class="small muted">${m.optQ||'Quelle couleur pour ce devis ?'}</div>${m.opts.map(o=>`<button class="btn ghost" data-a="useModel" data-v="${m.id}|${o}">${o[0].toUpperCase()+o.slice(1)}</button>`).join('')}<button class="btn ghost" data-a="closeSheet">Annuler</button>`);
    const skip=new Set(), ouv=d.lines.some(x=>x.kind==='presta');
    m.lines.forEach(l=>{ if(l.kind==='presta'){ if(!d.lines.some(x=>x.key===l.key)) d.lines.push(prestLine(l.key,d.zone,d.soir)); }
-     else if(l.role==='p'&&d.lines.some(x=>x.role==='p')){ const e=d.lines.find(x=>x.role==='p'); if(e.ht==null&&!m.lines[0].cyl) e.label=l.label; skip.add('la pose'); }
+     else if(l.role==='p'&&d.lines.some(x=>x.role==='p'||x.posed)){ const e=d.lines.find(x=>x.role==='p'); if(e&&e.ht==null&&!m.lines[0].cyl) e.label=l.label; skip.add('la pose'); }
      else if(l.role==='d'&&(ouv||d.lines.some(x=>x.role==='d'))) skip.add('le déplacement');
      else d.lines.push({...l,label:opt?l.label.replace('Finition blanche ou marron','Finition '+opt).replace('{opt}',opt):l.label,...(opt&&m.optPh&&m.optPh[opt]&&l.role==='f'?{photo:m.optPh[opt]}:{})}); });
    d.obs.trav=[...new Set([...d.obs.trav,...m.trav])].sort((a,b)=>a-b); d.obs.motifs=[...new Set([...d.obs.motifs,...m.motifs])]; render(); A.pickModel(); toast(skip.size?'Ajouté sans doublon : '+[...skip].join(' et ')+(skip.size>1?' sont':' est')+' déjà sur le devis':'Ajouté au devis'); },

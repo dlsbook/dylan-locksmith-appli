@@ -981,7 +981,7 @@ V.gamme=()=>{ const g=G.get(S.gk); const desc=g.items.find(p=>p.description)?.de
   return {title:g.marque,back:true,html:`${pimg(g.photo,'big')}<div><div class="label">${esc(g.marque)} · ${esc(g.type)}</div><div class="h2">${esc(g.gamme||g.section)}</div></div>
   ${desc?`<div class="desc">${esc(desc)}</div>`:''}
   <div class="list">${g.items.map(p=>{ const v=S.valid[p.id]; return `<div class="mrow"><span><b>${esc(v?.des||p.designation)}</b><span class="m">${[p.finition,...Object.values(p.autres||{})].filter(Boolean).map(esc).join(' · ')}</span></span><span class="ht">${p.prixHT==null?'Prix à saisir':eur(p.prixHT)+' <small>HT</small>'}</span>
-    <span style="grid-column:1/-1" class="row between">${v?`<span class="chip">Vente : ${eur(v.prix)} HT${S.role==='boss'&&v.achat!=null?' · achat : '+eur(v.achat)+' HT':''}</span>`:'<span class="chip todo">Prix client à valider</span>'}${S.pick?`<button class="btn dark sm" style="width:auto" data-a="addProd" data-v="${p.id}">Ajouter</button>`:''}</span>
+    <span style="grid-column:1/-1" class="row between">${v?`<span class="chip">Vente : ${eur(v.prix)} HT${S.role==='boss'&&v.achat!=null?' · achat : '+eur(v.achat)+' HT':''}${S.role==='boss'&&v.chrono?' · chrono '+esc(v.chrono):''}</span>`:'<span class="chip todo">Prix client à valider</span>'}${S.pick?`<button class="btn dark sm" style="width:auto" data-a="addProd" data-v="${p.id}">Ajouter</button>`:''}</span>
     ${flag(p)?`<span style="grid-column:1/-1" class="note">${I.alert.replace('<svg','<svg style="width:14px;height:14px;vertical-align:-2px;color:var(--warn)"')} ${flag(p)}</span>`:''}</div>`; }).join('')}</div>`}; };
 
 V.review=()=>{ const p=CAT[S.review], v=S.valid[p.id], n=Object.keys(S.valid).length, f=flag(p);
@@ -991,6 +991,7 @@ V.review=()=>{ const p=CAT[S.review], v=S.valid[p.id], n=Object.keys(S.valid).le
   <label class="field"><span>Désignation affichée au client</span><input class="in" id="rv-des" value="${esc(v?.des||[p.designation,p.finition].filter(Boolean).join(' · '))}"></label>
   ${p.prixHT==null?'':`<div class="card"><div class="row between"><span class="small">Prix du catalogue</span><span class="ht">${eur(p.prixHT)} <small>HT</small></span></div></div>`}
   <div class="btns">${S.role==='boss'?`<label class="field"><span>Mon prix d’achat HT</span><input class="in" id="rv-achat" inputmode="decimal" placeholder="Euros" value="${v?.achat??''}"></label>`:''}<label class="field"><span>Prix de vente client HT</span><input class="in" id="rv-prix" inputmode="decimal" placeholder="Euros" value="${v?.prix??''}"></label></div>
+  ${S.role==='boss'?`<label class="field"><span>Code chrono Au Forum du Bâtiment</span><input class="in" id="rv-chrono" inputmode="numeric" placeholder="Exemple : 431928" value="${esc(v?.chrono||'')}"></label>`:''}
   <label class="check"><input type="checkbox" id="rv-photo" ${v?.photo?'checked':''}><span>Photo à changer plus tard</span></label>
   <div class="note">${S.role==='boss'?'Le prix d’achat n’est visible que dans la vue Dylan. ':''}Ces prix sont gardés sur cet appareil.</div>`,
   foot:`<button class="btn" data-a="rvOk">Valider et passer au suivant</button><div class="btns"><button class="btn ghost sm" data-a="rvGo" data-v="-1">Précédent</button><button class="btn ghost sm" data-a="rvGo" data-v="1">Passer</button></div>`}; };
@@ -1171,7 +1172,7 @@ const A={
  att:k=>{ const d=dossier(); d.att.k=k; render(); },
  sendAll:()=>{ dossier().sent=true; render(true); toast('Envoi simulé : rien n’a été envoyé'); },
  rvGo:n=>{ S.review=(S.review+ +n+CAT.length)%CAT.length; render(true); },
- rvOk:()=>{ const n=num($('#rv-prix').value), p=CAT[S.review]; if(n==null) return toast('Tapez le prix de vente HT, ou touchez « Passer »'); const a=$('#rv-achat')?num($('#rv-achat').value):S.valid[p.id]?.achat; S.valid[p.id]={des:$('#rv-des').value.trim()||p.designation,prix:n,photo:$('#rv-photo').checked}; if(a!=null) S.valid[p.id].achat=a; S.review=(S.review+1)%CAT.length; render(true); toast('Produit validé'); }
+ rvOk:()=>{ const n=num($('#rv-prix').value), p=CAT[S.review]; if(n==null) return toast('Tapez le prix de vente HT, ou touchez « Passer »'); const a=$('#rv-achat')?num($('#rv-achat').value):S.valid[p.id]?.achat; S.valid[p.id]={des:$('#rv-des').value.trim()||p.designation,prix:n,photo:$('#rv-photo').checked}; if(a!=null) S.valid[p.id].achat=a; const ch=$('#rv-chrono')?$('#rv-chrono').value.trim():S.valid[p.id].chrono; if(ch) S.valid[p.id].chrono=ch; S.review=(S.review+1)%CAT.length; render(true); toast('Produit validé'); }
 };
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(!b||b.disabled) return; const a=b.dataset.a; if(a==='closeSheet'&&e.target!==b) return; A[a]&&A[a](b.dataset.v,e); });
 document.addEventListener('input',e=>{ const t=e.target, f=t.dataset.f; if(!f) return; if(typeof saveSoon==='function') saveSoon();

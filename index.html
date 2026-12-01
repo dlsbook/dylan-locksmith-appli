@@ -993,7 +993,7 @@ V.review=()=>{ const p=CAT[S.review], v=S.valid[p.id], n=Object.keys(S.valid).le
 
 /* ---------- Plus ---------- */
 V.more=()=>({title:'Plus',html:`<div class="label">Vue affichée</div><div class="seg" role="group" aria-label="Vue affichée"><button data-a="role" data-v="boss" aria-pressed="${S.role==='boss'}">Dylan</button><button data-a="role" data-v="tech" aria-pressed="${S.role==='tech'}">Technicien</button></div><div class="list">
-  ${[...(S.role==='boss'?[['techs','Techniciens et droits','Qui peut modifier les prix',I.users]]:[]),['models','Pièces et devis modèles',`${S.models.length} devis tout prêts`,I.pen],['unpaid','Factures non payées',`${pl(unpaid().length,'facture')} à suivre, relances`,I.alert],['compta','Comptabilité','Chiffres du mois et fichiers pour ton comptable',I.doc],['tarifs','Prix des prestations','Ceux de ton site, relus le 29/11/2026',I.key],['review','Valider le catalogue',`${Object.keys(S.valid).length} / ${CAT.length} produits validés`,I.box],['vigil','À vérifier avant la vraie appli','Paiement, factures, signature',I.alert],['about','À propos de cette maquette','Ce qui est simulé',I.doc]]
+  ${[...(S.role==='boss'?[['techs','Techniciens et droits','Qui peut modifier les prix',I.users]]:[]),['models','Pièces et devis modèles',`${S.models.length} devis tout prêts`,I.pen],['unpaid','Factures non payées',`${pl(unpaid().length,'facture')} à suivre, relances`,I.alert],['compta','Comptabilité','Chiffres du mois et fichiers pour ton comptable',I.doc],['tarifs','Prix des prestations','Ceux de ton site, relus le 29/11/2026',I.key],['review','Valider le catalogue',`${Object.keys(S.valid).length} / ${CAT.length} produits validés`,I.box],['vigil','À vérifier avant la vraie appli','Paiement, factures, signature',I.alert],['about','À propos de cette maquette','Ce qui est simulé',I.doc],['wipe','Effacer les données de cet appareil','Revenir aux exemples de départ',I.trash]]
    .map(x=>`<button class="item" data-a="nav" data-v="${x[0]}"><span class="ic">${x[3]}</span><span><b>${x[1]}</b><span class="m">${x[2]}</span></span><span class="chev">${I.chev}</span></button>`).join('')}</div>`});
 V.atts=()=>({title:'Modèles d’attestations',back:true,html:`<div class="note">Textes proposés, à relire par Dylan. Ils se remplissent tout seuls avec le client, l’adresse et la date.</div>
   ${ATT.map(a=>`<div class="card"><b>${a.t}</b><div class="small">« Je soussigné, Dylan Locksmith, artisan serrurier, atteste ${a.b} »</div></div>`).join('')}
@@ -1017,6 +1017,8 @@ V.models=()=>({title:'Devis modèles',back:true,html:`<div class="note">Des devi
 V.techs=()=>({title:'Techniciens et droits',back:true,html:`<div class="note">Les techniciens ne voient jamais tes prix d’achat. Par défaut ils utilisent les prix de vente que tu as fixés, sans pouvoir les changer. Tu peux autoriser certains d’entre eux à modifier les prix.</div>
   <div class="list">${TECHS.map(t=>`<div class="card"><div class="row between"><div class="row"><span class="ico" style="border-radius:50%;background:var(--navy);color:var(--yellow);font-weight:700">${t.nom[0]}</span><div><b>${t.nom} ${exTag}</b><div class="small muted">${t.canPrice?'Peut modifier les prix de vente':'Prix de vente imposés'}</div></div></div><input type="checkbox" class="sw" style="width:58px;height:34px" id="tp-${t.id}" data-tp="${t.id}" ${t.canPrice?'checked':''} aria-label="${t.nom} peut modifier les prix"></div></div>`).join('')}</div>
   <div class="note">Dans la maquette, la vue « Technicien » montre ce que voit Alex.</div>`});
+V.wipe=()=>({title:'Effacer les données',back:true,html:`<div class="card warn"><b>Tout ce qui a été saisi sur cet appareil sera effacé</b><div class="small">Clients, devis, factures, prix des pièces, modèles enregistrés et droits des techniciens. L’appli reviendra aux exemples de départ. Cette action ne peut pas être annulée.</div></div>`,
+  foot:`<button class="btn" style="background:var(--warn);color:#fff" data-a="wipeOk">Tout effacer</button><button class="btn ghost" data-a="back">Annuler</button>`});
 V.compta=()=>{ const Fa=S.dossiers.filter(d=>d.factNo).sort((a,b)=>a.factNo<b.factNo?-1:1), by={};
   S.dossiers.forEach(d=>{ if(d.ac.paidAt) by[d.ac.m]=(by[d.ac.m]||0)+d.ac.paid; if(d.pay){ const m=d.pay.m.startsWith('Carte')?'Carte bancaire':d.pay.m; by[m]=(by[m]||0)+due(d); } });
   const fact=Fa.reduce((s,d)=>s+total(d),0), enc=Object.values(by).reduce((s,n)=>s+n,0), reste=unpaid().reduce((s,d)=>s+due(d),0);
@@ -1033,7 +1035,7 @@ const VIGIL=[['Encaissement','Si l’appli enregistrait elle-même les paiements
 V.vigil=()=>({title:'À vérifier',back:true,html:`<div class="note">Ce ne sont pas des avis juridiques : ces points seront vérifiés sur des sources officielles et avec ton expert-comptable avant de brancher quoi que ce soit.</div>${VIGIL.map(v=>`<div class="card"><b>${v[0]}</b><div class="small">${v[1]}</div></div>`).join('')}`});
 const ABOUT=`<h3>Le parcours à essayer</h3><ol><li>Accueil : tous tes clients avec leur montant, et <b>Nouveau client</b>.</li><li>Dossier d’un client : ajouter un devis, faire une facture, créer une attestation.</li><li>Un nouveau devis propose d’abord le technicien le plus proche.</li><li>Vue Technicien : bouton en ligne / hors ligne, puis accepter ou refuser l’intervention.</li><li>Fiche client : bouton « Remplir avec un client exemple ».</li><li>Devis : le tarif est choisi tout seul d’après le code postal du client.</li><li>Produit du catalogue : tu tapes toi-même le prix client.</li><li>Acompte sur le devis (30 % minimum, en % ou en €), réglable aussi après la signature.</li><li>Bouton « Pièces » du devis : on empile ouverture de porte, serrure et cylindre, et la pose comme le déplacement ne sont comptés qu’une fois.</li><li>Devis sur une seule page : motif, travaux à effectuer, produit du catalogue, puis « Faire signer » ou « Envoyer par e-mail ».</li><li>Une fois la facture faite, bouton « Attestation » : un document à part, lié au numéro de la facture, avec les travaux et les motifs cochés.</li><li>Vue Technicien : accueil sur un seul écran, avec en ligne / hors ligne, nouveau devis, challenge et place au classement.</li><li>Signature du client au doigt, photos avant et après, signature de fin.</li><li>Facture, paiement Tap to Pay simulé, attestation, envoi simulé.</li><li>Client société : facture en attente de règlement, puis suivi dans « Factures non payées » avec relances.</li><li>Plus › Comptabilité : chiffres du mois et fichiers pour le comptable.</li></ol>
 <h3>Ce qui est vrai</h3><ul><li>Ton catalogue : ${CAT.length} références, ${GAMMES.length} gammes, sans les prix fournisseur dans cette version en ligne.</li><li>Les prix d’ouverture de porte : ceux de ton site, relus le 29/11/2026.</li></ul>
-<h3>Ce qui est simulé</h3><ul><li>Clients, techniciens, positions, devis, factures et signatures marqués « exemple ».</li><li>Paiement, envoi d’e-mail et de WhatsApp, appels, demandes du site : rien n’est branché.</li><li>Rien n’est enregistré : tout repart de zéro quand la page est rechargée.</li></ul>`;
+<h3>Ce qui est simulé</h3><ul><li>Clients, techniciens, positions, devis, factures et signatures marqués « exemple ».</li><li>Paiement, envoi d’e-mail et de WhatsApp, appels, demandes du site : rien n’est branché.</li><li>Ce que tu saisis est gardé sur cet appareil seulement ; « Plus › Effacer les données » revient aux exemples.</li></ul>`;
 V.about=()=>({title:'À propos',back:true,html:`<div class="about col">${ABOUT}</div>`});
 
 /* ---------- Rendu ---------- */
@@ -1046,7 +1048,7 @@ function render(top){ const v=V[S.view](); const inTab=TABS.some(t=>t[0]===S.vie
   const pd=S.present&&S.dossiers.find(x=>x.id===S.present), ps0=$('.pscroll'), py=ps0?ps0.scrollTop:0;
   $('#present').innerHTML=pd?`<div class="present" role="dialog" aria-label="Devis présenté au client"><button class="pclose" data-a="presentClose" aria-label="Fermer la présentation">${ic('<path d="M6 6l12 12M18 6L6 18"/>')}</button><div class="pscroll">${paper(pd,'devis').replace(/<div class="note">Les mentions[\s\S]*$/,'')}${pd.sig1?'':`<div class="col" style="padding:4px var(--gr) 22px var(--gl)"><b style="font-size:17px">Signature du client</b><div class="sigbox" id="sigbox"><canvas id="sig" aria-label="Zone de signature du client"></canvas><div class="hint">Signature du client ici</div></div><div class="mention"><b>Cette signature vaut accord du client sur ce devis.</b><br>En signant, le client reconnaît : « Devis reçu avant l’exécution des travaux. Bon pour accord. » La date et l’heure sont enregistrées avec la signature.</div><div class="btns"><button class="btn ghost sm" data-a="clearSig">Effacer</button><button class="btn ghost sm" data-a="exSig" data-v="1">Signature exemple</button></div></div>`}</div><div class="pfoot">${pd.sig1?'<button class="btn" data-a="presentDone">Devis signé : commencer l’intervention</button>':'<button class="btn" data-a="presentSign">Aller à la signature</button>'}</div></div>`:'';
   if(pd) $('.pscroll').scrollTop=py;
-  initSig(); }
+  initSig(); if(typeof saveSoon==='function') saveSoon(); }
 const maxStep=d=>!d.cid?0:!d.devNo?1:!d.sig1?2:!d.sig2&&!d.factNo?3:!d.factNo?4:!d.pay&&!d.later?5:7;
 
 /* ---------- Signature ---------- */
@@ -1120,6 +1122,7 @@ const A={
  modelPricesOk:id=>{ const m=S.models.find(x=>x.id===id), all=$('#mp-all').checked; m.lines.forEach((l,i)=>{ const v=$('#mp-v-'+i); if(!v) return; l.ht=num(v.value); const a=$('#mp-a-'+i); if(a){ const n=num(a.value); if(n!=null) l.achat=n; else delete l.achat; }
      if(all&&(l.role==='p'||l.role==='d')&&l.ht!=null) S.models.forEach(o=>o.lines.forEach(x=>{ if(x.role===l.role&&x.label===l.label) x.ht=l.ht; })); });
    delete m.prop; sheet(''); render(); toast('Prix enregistrés'); },
+ wipeOk:()=>{ clearTimeout(saveT); try{ localStorage.removeItem(STORE); }catch(e){} window.saveSoon=()=>{}; location.reload(); },
  back, tab:v=>tab(v), role:v=>{ S.role=v; tab('home'); },
  assign:v=>{ const d=dossier(); d.tech=v; d.acc=v==='dylan'?'ok':'pending'; render(true); toast(v==='dylan'?'Intervention pour toi':'Intervention envoyée à '+tech(v).nom+' (simulé)'); },
  unassign:()=>{ const d=dossier(); d.tech=null; d.acc=null; render(true); },
@@ -1167,7 +1170,7 @@ const A={
  rvOk:()=>{ const n=num($('#rv-prix').value), p=CAT[S.review]; if(n==null) return toast('Tapez le prix client HT, ou touchez « Passer »'); S.valid[p.id]={des:$('#rv-des').value.trim()||p.designation,prix:n,photo:$('#rv-photo').checked}; S.review=(S.review+1)%CAT.length; render(true); toast('Produit validé'); }
 };
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(!b||b.disabled) return; const a=b.dataset.a; if(a==='closeSheet'&&e.target!==b) return; A[a]&&A[a](b.dataset.v,e); });
-document.addEventListener('input',e=>{ const t=e.target, f=t.dataset.f; if(!f) return;
+document.addEventListener('input',e=>{ const t=e.target, f=t.dataset.f; if(!f) return; if(typeof saveSoon==='function') saveSoon();
   if(f==='q'){ S.q=t.value; const r=$('#res'); if(S.view==='cat') r.innerHTML=gammeCards(); else if(S.view==='home') r.innerHTML=homeClients(fltC()); else { const q=S.q.toLowerCase(); r.innerHTML=clientList(S.clients.filter(c=>!q||(c.nom+c.ville+c.tel+c.adr).toLowerCase().includes(q))); } }
   else if(f==='d.obs') curObs().txt=t.value; else if(f==='pk') $('#pk-res').innerHTML=pkList(t.value);
   else if(f.startsWith('form.emails.')) S.form.emails[+f.slice(12)]=t.value;
@@ -1189,15 +1192,34 @@ $('#brief').innerHTML=`<div><h1>Devis et factures, chez le client</h1><p class="
  <div class="box">${ABOUT}</div>
  <div class="box"><h3>À vérifier avant la vraie appli</h3><ul>${VIGIL.map(v=>`<li><b>${v[0]}.</b> ${v[1]}</li>`).join('')}</ul></div>`;
 document.addEventListener('toggle',e=>{ const k=e.target.dataset&&e.target.dataset.dd; if(k) S.dd[k]=e.target.open; },true);
-render(true);
+/* ---------- Mémoire de l'appareil ----------
+   Tout ce qui est saisi (clients, dossiers, prix, droits) est gardé sur ce téléphone, pour ne rien perdre quand l'appli se ferme ou se met à jour. Rien ne part sur Internet. */
+const STORE='dl-devis-etat-1';
+function snapshot(light){ return JSON.stringify({v:1,clients:S.clients,dossiers:light?S.dossiers.map(d=>({...d,avant:[],apres:[]})):S.dossiers,reqs:S.reqs,valid:S.valid,nDev:S.nDev,nFac:S.nFac,online:S.online,role:S.role,rights:TECHS.map(t=>!!t.canPrice),
+  prices:Object.fromEntries(S.models.filter(m=>m.lines.some(l=>l.ht!=null||l.achat!=null)).map(m=>[m.id,m.lines.map(l=>[l.ht??null,l.achat??null])])),
+  mine:S.models.filter(m=>/^m\d{6,}$/.test(m.id)),nav:{view:S.view,did:S.did,cidV:S.cidV,docK:S.docK,gk:S.gk,docTab:S.docTab,stack:S.stack,pick:S.pick}}); }
+let saveT; function saveSoon(){ clearTimeout(saveT); saveT=setTimeout(()=>{ try{ localStorage.setItem(STORE,snapshot()); }catch(e){ try{ localStorage.setItem(STORE,snapshot(true)); }catch(e2){} } },250); }
+function restore(){ let o; try{ o=JSON.parse(localStorage.getItem(STORE)||'null',(k,v)=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v)?new Date(v):v); }catch(e){ return; }
+  if(!o||o.v!==1||!Array.isArray(o.clients)||!Array.isArray(o.dossiers)) return;
+  try{ S.clients=o.clients; S.dossiers=o.dossiers; S.reqs=o.reqs||[]; S.valid=o.valid||{}; S.nDev=o.nDev||S.nDev; S.nFac=o.nFac||S.nFac; S.online=o.online!==false; S.role=o.role==='tech'?'tech':'boss';
+    (o.rights||[]).forEach((r,i)=>{ if(TECHS[i]) TECHS[i].canPrice=!!r; });
+    (o.mine||[]).forEach(m=>{ if(!S.models.some(x=>x.id===m.id)) S.models.unshift(m); });
+    Object.entries(o.prices||{}).forEach(([id,P])=>{ const m=S.models.find(x=>x.id===id); if(!m) return; P.forEach((p,i)=>{ const l=m.lines[i]; if(!l||l.kind!=='libre') return; if(p[0]!=null) l.ht=p[0]; if(p[1]!=null) l.achat=p[1]; }); delete m.prop; });
+    const n=o.nav||{}; if(n.view&&V[n.view]&&(!['flow','attc'].includes(n.view)||S.dossiers.some(d=>d.id===n.did))&&(n.view!=='client'||S.clients.some(c=>c.id===n.cidV))&&(n.view!=='doc')&&(n.view!=='gamme'||G.has(n.gk))){ Object.assign(S,{view:n.view,did:n.did,cidV:n.cidV,docK:n.docK,gk:n.gk,docTab:n.docTab||'devis',stack:Array.isArray(n.stack)?n.stack:[],pick:!!n.pick}); if(n.view==='newc') S.view='home'; }
+  }catch(e){} }
+restore();
+try{ render(true); }catch(e){ try{ localStorage.removeItem(STORE); }catch(e2){} location.reload(); }
 </script>
 
-<script>/* Mise à jour : jamais de rechargement automatique (il ferait perdre le devis en cours). Un bandeau propose la nouvelle version, et c'est l'utilisateur qui la lance. */
-if('serviceWorker' in navigator){ const had=!!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!had||document.getElementById('upd')) return;
+<script>/* Mise à jour : l'appli vérifie s'il existe une nouvelle version à l'ouverture et à chaque retour au premier plan. Comme tout est gardé sur l'appareil, elle se recharge toute seule, sauf si une fenêtre de saisie est ouverte : dans ce cas un bandeau le propose. */
+if('serviceWorker' in navigator){ const had=!!navigator.serviceWorker.controller; let reg;
+  const busy=()=>!!document.querySelector('#sheet .sheet,#present .present')||(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
+  const go=()=>{ try{ localStorage.setItem(STORE,snapshot()); }catch(e){} location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!had) return; if(!busy()) return go(); if(document.getElementById('upd')) return;
     const b=document.createElement('button'); b.id='upd'; b.textContent='Nouvelle version prête · toucher pour mettre à jour';
     b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99;border:0;border-radius:999px;background:#140E33;color:#fff;font:600 13px -apple-system,BlinkMacSystemFont,sans-serif;padding:10px 16px;box-shadow:0 6px 20px rgba(20,14,51,.3);max-width:92%';
-    b.onclick=()=>location.reload(); document.body.appendChild(b); });
-  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{})); }</script>
+    b.onclick=go; document.body.appendChild(b); });
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{ reg=r; r.update(); }).catch(()=>{}));
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&reg) reg.update().catch(()=>{}); }); }</script>
 </body>
 </html>

@@ -704,7 +704,7 @@ V.attc=()=>{ const d=dossier(); return {title:'Attestation',back:true,html:`<div
 
 V.client=()=>{ const c=client(S.cidV), D=cDos(c.id), docs=docsOf().filter(x=>x.d.cid===c.id), amt=D.reduce((s,d)=>s+total(d),0), du=D.filter(d=>d.factNo&&!d.pay).reduce((s,d)=>s+due(d),0);
   const act=(a,ico,t,m)=>`<button class="item" data-a="${a}" data-v="${c.id}"><span class="ic" style="background:var(--tint)">${ico}</span><span><b>${t}</b><span class="m">${m}</span></span><span class="chev">${I.chev}</span></button>`;
-  return {title:'Dossier client',back:true,html:`<div class="card"><div class="row between"><b class="h2" style="font-size:23px">${esc(c.nom)}</b>${exTag}</div>
+  return {title:'Dossier client',back:true,msg:c.id,html:`<div class="card"><div class="row between"><b class="h2" style="font-size:23px">${esc(c.nom)}</b>${exTag}</div>
     <div class="small">${esc(c.adr)}, ${esc(c.cp)} ${esc(c.ville)}</div><div class="small">${esc(c.tel)}${c.email?' · '+esc(c.email):''}</div>${accAll(c).length?`<div class="small">${esc(accAll(c).join(' · '))}</div>`:''}
     <div class="row" style="flex-wrap:wrap;gap:6px"><span class="chip ${c.type==='soc'?'wait':'off'}">${c.type==='soc'?'Société':'Particulier'}</span><span class="chip off">Origine : ${esc(c.src)}</span></div>
     <div class="psub" style="padding:0;font-size:14.5px"><span>Montant des documents</span><span>${D.some(d=>d.lines.length)?eur(amt):'—'}</span>${du?`<span>Reste à encaisser</span><span style="color:var(--warn)">${eur(du)}</span>`:''}</div></div>
@@ -988,7 +988,7 @@ F[7]=d=>{ const c=client(d.cid); const docs=[['Devis signé '+d.devNo,1],['Factu
     <div class="note">Simulation : aucun message ne part. L’envoi par WhatsApp demandera un compte WhatsApp Business (à vérifier avant de le promettre).</div>`,
    foot:d.sent?`<button class="btn dark" data-a="tabHome">Retour à l’accueil</button>`:`<button class="btn" data-a="sendAll">${I.send} Envoyer au client (simulé)</button>`}; };
 
-V.flow=()=>{ const d=dossier(), as=d.step>=1&&d.acc!=='ok'; const r=as?assignScr(d):F[d.step](d); return {title:d.cid?client(d.cid).nom:'Nouveau dossier',back:true,steps:d,stepLabel:as?'Attribution':'',html:r.html,foot:r.foot}; };
+V.flow=()=>{ const d=dossier(), as=d.step>=1&&d.acc!=='ok'; const r=as?assignScr(d):F[d.step](d); return {title:d.cid?client(d.cid).nom:'Nouveau dossier',back:true,msg:d.cid||'',steps:d,stepLabel:as?'Attribution':'',html:r.html,foot:r.foot}; };
 
 /* ---------- Catalogue ---------- */
 const noImg=`<span class="pimg">${I.key}</span>`;
@@ -1072,7 +1072,7 @@ V.about=()=>({title:'À propos',back:true,html:`<div class="about col">${ABOUT}<
 /* ---------- Rendu ---------- */
 function render(top){ const v=V[S.view](); const inTab=TABS.some(t=>t[0]===S.view);
   $('#role').innerHTML=`<span>Vue</span><div class="seg" role="group" aria-label="Vue de démonstration"><button data-a="role" data-v="boss" aria-pressed="${S.role==='boss'}">Dylan</button><button data-a="role" data-v="tech" aria-pressed="${S.role==='tech'}">Technicien</button></div>`;
-  $('#top').innerHTML=(v.back?`<button class="tb" data-a="back" aria-label="Retour">${I.back}</button>`:`<span class="appico"><img src="logo-dl.png" alt="DL"></span>`)+`<h1>${esc(v.title)}${v.sub?`<small>${v.sub}</small>`:''}</h1><span class="demo">Maquette</span>`;
+  $('#top').innerHTML=(v.back?`<button class="tb" data-a="back" aria-label="Retour">${I.back}</button>`:`<span class="appico"><img src="logo-dl.png" alt="DL"></span>`)+`<h1>${esc(v.title)}${v.sub?`<small>${v.sub}</small>`:''}</h1>${v.msg?`<button class="tb" data-a="msg" data-v="${v.msg}" aria-label="Envoyer un message WhatsApp au client">${ic('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>')}</button>`:''}<span class="demo">Maquette</span>`;
   const d=v.steps; $('#steps').innerHTML=d?`<div class="steps"><div class="row between"><b class="small">Étape ${d.step>6?7:d.step+1} sur 7 · ${v.stepLabel||STEPS[d.step]}</b>${v.stepLabel||!d.factNo?`<span class="small muted">${v.stepLabel?'Ensuite : Devis':d.step<7?'Ensuite : '+STEPS[d.step===5?7:d.step+1]:''}</span>`:`<button class="pillbtn" data-a="genAtt">${I.shield} Attestation</button>`}</div><div class="bar">${STEPS.map((s,i)=>i===6?'':`<button class="${i<d.step?'on':i===d.step?'cur':''}" data-a="goStep" data-v="${i}" aria-label="Étape ${i+1} : ${s}" ${i>maxStep(d)?'disabled':''}><i></i></button>`).join('')}</div></div>`:'';
   const scr=$('#scr'); const y=scr.scrollTop; scr.classList.toggle('fit',!!v.fit); scr.innerHTML=v.html; scr.scrollTop=top?0:y;
   $('#foot').innerHTML=(v.foot?`<div class="foot">${v.foot}</div>`:'')+((inTab)?`<nav class="tabs" aria-label="Menu">${TABS.map(t=>`<button data-a="tab" data-v="${t[0]}" ${S.view===t[0]?'aria-current="page"':''}>${t[2]}<span>${t[1]}</span></button>`).join('')}</nav>`:'');
@@ -1081,6 +1081,23 @@ function render(top){ const v=V[S.view](); const inTab=TABS.some(t=>t[0]===S.vie
   if(pd) $('.pscroll').scrollTop=py;
   initSig(); if(typeof saveSoon==='function') saveSoon(); }
 const maxStep=d=>!d.cid?0:!d.devNo?1:!d.sig1?2:!d.sig2&&!d.factNo?3:!d.factNo?4:!d.pay&&!d.later?5:7;
+
+/* ---------- Messages WhatsApp tout prêts ----------
+   L'appli n'envoie rien elle-même : elle ouvre WhatsApp sur le téléphone avec le message déjà écrit, et c'est la personne qui appuie sur Envoyer. */
+const MSGS=[['retard','Retard du serrurier','Prévenir le client du retard',true],['route','Serrurier en route','Donner l’heure d’arrivée',true],['arrive','Serrurier arrivé','Prévenir que le serrurier est sur place',false]];
+function waNum(t){ let n=String(t||'').replace(/\D/g,''); if(n.startsWith('0033')) n=n.slice(2); if(n.length===10&&n[0]==='0') n='33'+n.slice(1); return /^33\d{9}$/.test(n)?n:null; }
+function msgText(k,c,min){ const me=S.role==='tech', hello=/^(M\.|Mme|Mlle) /.test(c.nom)?`Bonjour ${c.nom},`:'Bonjour,', who=me?`ici ${TECHS[0].nom}, votre serrurier Dylan Locksmith.`:'ici Dylan Locksmith.';
+  const t={retard:me?`Je suis désolé, j’ai du retard : j’arriverai avec environ ${min} minutes de retard. Merci de votre patience.`:`Votre serrurier a du retard : il arrivera avec environ ${min} minutes de retard. Merci de votre patience.`,
+    route:me?`Je suis en route, j’arrive dans environ ${min} minutes.`:`Votre serrurier est en route, il arrive dans environ ${min} minutes.`,
+    arrive:me?'Je suis arrivé devant chez vous.':'Votre serrurier est arrivé devant chez vous.'}[k];
+  return `${hello} ${who} ${t}`; }
+function msgSheet(){ const m=S.msg, c=client(m.cid); if(!m.k) return sheet(`<b class="h2" style="font-size:20px">Message au client</b><div class="small muted">${esc(c.nom)} · ${esc(c.tel||'pas de téléphone')}</div><div class="list">${MSGS.map(x=>`<button class="item" style="grid-template-columns:1fr auto" data-a="msgK" data-v="${x[0]}"><span><b>${x[1]}</b><span class="m">${x[2]}</span></span><span class="chev">${I.chev}</span></button>`).join('')}</div><button class="btn ghost" data-a="closeSheet">Fermer</button>`);
+  const x=MSGS.find(y=>y[0]===m.k);
+  sheet(`<button class="link" data-a="msgK" data-v="">‹ Tous les messages</button><b class="h2" style="font-size:20px">${x[1]}</b>
+   ${x[3]?`<div class="small muted">${m.k==='retard'?'Combien de minutes de retard ?':'Arrivée dans combien de minutes ?'}</div><div class="chips">${[10,15,20,30,45].map(n=>`<button data-a="msgMin" data-v="${n}" aria-pressed="${m.min===n}">${n} min</button>`).join('')}</div>`:''}
+   <label class="field"><span>Message (tu peux le modifier)</span><textarea class="in" id="msg-txt" style="min-height:130px">${esc(msgText(m.k,c,m.min))}</textarea></label>
+   <button class="btn" data-a="msgGo">Ouvrir WhatsApp</button><button class="btn ghost" data-a="closeSheet">Annuler</button>
+   <div class="note">WhatsApp s’ouvre avec le message déjà écrit pour ${esc(c.tel||'ce client')} : c’est toi qui appuies sur Envoyer. Le message part du numéro WhatsApp de ce téléphone.</div>`); }
 
 /* ---------- Signature ---------- */
 let sigDirty=false;
@@ -1196,6 +1213,11 @@ const A={
  paid:m=>{ const d=dossier(); S.paying=false; d.pay={m,at:new Date()}; render(true); },
  skipPay:()=>{ const d=dossier(); d.later=true; d.step=7; render(true); },
  att:k=>{ const d=dossier(); d.att.k=k; render(); },
+ msg:cid=>{ S.msg={cid,k:'',min:15}; msgSheet(); },
+ msgK:k=>{ S.msg.k=k; msgSheet(); },
+ msgMin:n=>{ S.msg.min=+n; msgSheet(); },
+ msgGo:()=>{ const c=client(S.msg.cid), n=waNum(c.tel), t=$('#msg-txt').value.trim(); if(!n) return toast('Numéro de téléphone du client manquant ou incomplet sur sa fiche'); if(!t) return toast('Le message est vide');
+   const a=document.createElement('a'); a.href='https://wa.me/'+n+'?text='+encodeURIComponent(t); a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); sheet(''); toast('WhatsApp ouvert : appuie sur Envoyer'); },
  sendAll:()=>{ dossier().sent=true; render(true); toast('Envoi simulé : rien n’a été envoyé'); },
  rvGo:n=>{ S.review=(S.review+ +n+CAT.length)%CAT.length; render(true); },
  rvOk:()=>{ const n=num($('#rv-prix').value), p=CAT[S.review]; if(n==null) return toast('Tapez le prix de vente HT, ou touchez « Passer »'); const a=$('#rv-achat')?num($('#rv-achat').value):S.valid[p.id]?.achat; S.valid[p.id]={des:$('#rv-des').value.trim()||p.designation,prix:n,photo:$('#rv-photo').checked}; if(a!=null) S.valid[p.id].achat=a; const ch=$('#rv-chrono')?$('#rv-chrono').value.trim():S.valid[p.id].chrono; if(ch) S.valid[p.id].chrono=ch; S.review=(S.review+1)%CAT.length; render(true); toast('Produit validé'); }

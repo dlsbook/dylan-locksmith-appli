@@ -520,6 +520,9 @@ function geo(cp){ cp=String(cp||''); if(CPGEO[cp]) return CPGEO[cp]; if(cp.start
 function km(g,t){ const R=6371,r=x=>x*Math.PI/180,a=Math.sin(r(t.lat-g[0])/2)**2+Math.cos(r(g[0]))*Math.cos(r(t.lat))*Math.sin(r(t.lon-g[1])/2)**2; return 2*R*Math.asin(Math.sqrt(a)); }
 const tech=id=>id==='dylan'?{id,nom:'Dylan'}:TECHS.find(t=>t.id===id);
 const stOf=t=>t.id==='t1'?(S.online?'on':'off'):t.st;
+/* Maquette de la connexion : tout est simulé, aucun vrai compte n'existe. Désactivée dans l'appli en ligne tant que Dylan n'a pas validé. */
+const LOGIN=false;
+const ACCT={boss:['Dylan','Gérant','contact@dylanlocksmith.fr'],tech:['Alex','Technicien · exemple','alex@exemple.fr']};
 const canEdit=()=>S.role==='boss'||!!TECHS[0].canPrice;
 const ST={on:'En ligne',busy:'En intervention',off:'Hors ligne'};
 function techsFor(d){ const g=geo(client(d.cid).cp); return TECHS.map(t=>({...t,st:stOf(t),km:km(g,t)})).sort((a,b)=>(a.st==='on'?0:1)-(b.st==='on'?0:1)||a.km-b.km); }
@@ -1046,8 +1049,21 @@ V.unpaid=()=>{ const U=unpaid().sort((a,b)=>late(b)-late(a));
 V.models=()=>({title:'Devis modèles',back:true,html:`<div class="note">Des devis tout prêts, à utiliser en une touche. Ils sont rangés par sous-menus : un titre, puis la référence à choisir. Le Kaba Vak est recopié de ton appli actuelle ; les trois autres Kaba reprennent ses lignes, à confirmer.</div>
   <div class="list">${modelGroups().map(g=>(g?`<div class="label" style="padding-top:6px">${esc(g)}</div>`:'<div class="label" style="padding-top:6px">Mes modèles</div>')+S.models.filter(m=>(m.group||'')===g).map(m=>`<div class="card"><div class="row between" style="align-items:flex-start"><b>${esc(m.group?m.sub:m.name)}</b><button class="del" data-a="delModel" data-v="${m.id}" aria-label="Supprimer ce modèle">${I.trash}</button></div><div class="small muted">${esc(modelSum(m))}</div>${S.role==='boss'&&m.lines.some(l=>l.kind==='libre')?`<button class="btn ghost sm" data-a="modelPrices" data-v="${m.id}">Fixer les prix</button>`:''}${m.trav.length+m.motifs.length?`<div class="small">${obsLines({trav:m.trav,motifs:m.motifs,txt:''}).map(esc).join(' ')}</div>`:''}</div>`).join('')).join('')||'<div class="note">Aucun modèle pour l’instant.</div>'}</div>`});
 V.techs=()=>({title:'Techniciens et droits',back:true,html:`<div class="note">Les techniciens ne voient jamais tes prix d’achat. Par défaut ils utilisent les prix de vente que tu as fixés, sans pouvoir les changer. Tu peux autoriser certains d’entre eux à modifier les prix.</div>
-  <div class="list">${TECHS.map(t=>`<div class="card"><div class="row between"><div class="row"><span class="ico" style="border-radius:50%;background:var(--navy);color:var(--yellow);font-weight:700">${t.nom[0]}</span><div><b>${t.nom} ${exTag}</b><div class="small muted">${t.canPrice?'Peut modifier les prix de vente':'Prix de vente imposés'}</div></div></div><input type="checkbox" class="sw" style="width:58px;height:34px" id="tp-${t.id}" data-tp="${t.id}" ${t.canPrice?'checked':''} aria-label="${t.nom} peut modifier les prix"></div></div>`).join('')}</div>
-  <div class="note">Dans la maquette, la vue « Technicien » montre ce que voit Alex.</div>`});
+  <div class="list">${TECHS.map(t=>`<div class="card"><div class="row between"><div class="row"><span class="ico" style="border-radius:50%;background:var(--navy);color:var(--yellow);font-weight:700">${t.nom[0]}</span><div><b>${t.nom} ${exTag}</b><div class="small muted">${t.canPrice?'Peut modifier les prix de vente':'Prix de vente imposés'}</div></div></div><input type="checkbox" class="sw" style="width:58px;height:34px" id="tp-${t.id}" data-tp="${t.id}" ${t.canPrice?'checked':''} aria-label="${t.nom} peut modifier les prix"></div>${LOGIN?`<div class="row between"><span class="small ${t.blocked?'':'muted'}" ${t.blocked?'style="color:var(--warn);font-weight:600"':''}>${t.blocked?'Accès bloqué':'Accès actif'}</span><button class="btn ghost sm" style="width:auto;white-space:nowrap;flex:none" data-a="tBlock" data-v="${t.id}">${t.blocked?'Rétablir l’accès':'Bloquer l’accès'}</button></div>`:''}</div>`).join('')}</div>
+  ${LOGIN?`<button class="btn ghost" data-a="invite">${I.plus} Inviter un technicien</button><div class="note">Chaque technicien a son propre identifiant et son mot de passe. Tu peux bloquer un accès à tout moment, par exemple si un technicien quitte l’équipe : il ne peut plus ouvrir l’appli ni voir les clients.</div>`:''}
+  <div class="note">Dans la maquette, ${LOGIN?'le compte « Alex » montre ce que voit un technicien':'la vue « Technicien » montre ce que voit Alex'}.</div>`});
+function acctCard(){ const a=ACCT[S.role]; return `<div class="card"><div class="row between"><div class="row"><span class="ico" style="border-radius:50%;background:var(--navy);color:var(--yellow);font-weight:700">${a[0][0]}</span><div><b>${a[0]}</b><div class="small muted">${a[1]}</div><div class="small muted">${a[2]}</div></div></div></div><div class="small muted">Données partagées entre les téléphones : à jour · simulé</div><button class="btn ghost sm" data-a="logout">Se déconnecter</button></div>`; }
+V.login=()=>{ const k=S.lgAs||'boss', a=ACCT[k]; return {title:'Connexion',fit:true,html:`
+  <div class="col" style="align-items:center;gap:6px;padding-top:6px"><img src="logo-main.png" alt="Dylan Locksmith" style="height:92px;width:auto"><div class="small muted">Le réflexe de confiance</div></div>
+  <div class="label">Maquette : choisis le compte à essayer</div>
+  <div class="seg" role="group" aria-label="Compte à essayer"><button data-a="lgAs" data-v="boss" aria-pressed="${k==='boss'}">Dylan · gérant</button><button data-a="lgAs" data-v="tech" aria-pressed="${k==='tech'}">Alex · technicien</button></div>
+  <label class="field"><span>Adresse e-mail</span><input class="in" id="lg-id" type="email" autocomplete="off" value="${a[2]}"></label>
+  <label class="field"><span>Mot de passe</span><input class="in" id="lg-pw" type="password" autocomplete="off" value="exemple12"></label>
+  <label class="check"><input type="checkbox" id="lg-keep" checked><span>Rester connecté sur ce téléphone</span></label>
+  <button class="btn" data-a="login">Se connecter</button>
+  <button class="btn ghost" data-a="login" data-v="face">Déverrouiller avec Face ID</button>
+  <button class="link" style="align-self:center" data-a="lgForgot">Mot de passe oublié ?</button>
+  <div class="note" style="text-align:center">Maquette : aucun vrai compte n’existe encore. N’écris pas de vrai mot de passe ici.</div>`}; };
 V.wipe=()=>({title:'Effacer les données',back:true,html:`<div class="card warn"><b>Tout ce qui a été saisi sur cet appareil sera effacé</b><div class="small">Clients, devis, factures, prix des pièces, modèles enregistrés et droits des techniciens. L’appli reviendra aux exemples de départ. Cette action ne peut pas être annulée.</div></div>`,
   foot:`<button class="btn" style="background:var(--warn);color:#fff" data-a="wipeOk">Tout effacer</button><button class="btn ghost" data-a="back">Annuler</button>`});
 V.compta=()=>{ const Fa=S.dossiers.filter(d=>d.factNo).sort((a,b)=>a.factNo<b.factNo?-1:1), by={};
@@ -1070,7 +1086,7 @@ const ABOUT=`<h3>Le parcours à essayer</h3><ol><li>Accueil : tous tes clients a
 V.about=()=>({title:'À propos',back:true,html:`<div class="about col">${ABOUT}</div>`});
 
 /* ---------- Rendu ---------- */
-function render(top){ const v=V[S.view](); const inTab=TABS.some(t=>t[0]===S.view);
+function render(top){ if(LOGIN&&!S.auth) S.view='login'; $('#role').style.display=LOGIN?'none':''; const v=V[S.view](); const inTab=TABS.some(t=>t[0]===S.view);
   $('#role').innerHTML=`<span>Vue</span><div class="seg" role="group" aria-label="Vue de démonstration"><button data-a="role" data-v="boss" aria-pressed="${S.role==='boss'}">Dylan</button><button data-a="role" data-v="tech" aria-pressed="${S.role==='tech'}">Technicien</button></div>`;
   $('#top').innerHTML=(v.back?`<button class="tb" data-a="back" aria-label="Retour">${I.back}</button>`:`<span class="appico"><img src="logo-dl.png" alt="DL"></span>`)+`<h1>${esc(v.title)}${v.sub?`<small>${v.sub}</small>`:''}</h1>${v.msg?`<button class="tb" data-a="msg" data-v="${v.msg}" aria-label="Envoyer un message WhatsApp au client">${ic('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>')}</button>`:''}<span class="demo">Maquette</span>`;
   const d=v.steps; $('#steps').innerHTML=d?`<div class="steps"><div class="row between"><b class="small">Étape ${d.step>6?7:d.step+1} sur 7 · ${v.stepLabel||STEPS[d.step]}</b>${v.stepLabel||!d.factNo?`<span class="small muted">${v.stepLabel?'Ensuite : Devis':d.step<7?'Ensuite : '+STEPS[d.step===5?7:d.step+1]:''}</span>`:`<button class="pillbtn" data-a="genAtt">${I.shield} Attestation</button>`}</div><div class="bar">${STEPS.map((s,i)=>i===6?'':`<button class="${i<d.step?'on':i===d.step?'cur':''}" data-a="goStep" data-v="${i}" aria-label="Étape ${i+1} : ${s}" ${i>maxStep(d)?'disabled':''}><i></i></button>`).join('')}</div></div>`:'';
@@ -1218,6 +1234,15 @@ const A={
  msgMin:n=>{ S.msg.min=+n; msgSheet(); },
  msgGo:()=>{ const c=client(S.msg.cid), n=waNum(c.tel), t=$('#msg-txt').value.trim(); if(!n) return toast('Numéro de téléphone du client manquant ou incomplet sur sa fiche'); if(!t) return toast('Le message est vide');
    const a=document.createElement('a'); a.href='https://wa.me/'+n+'?text='+encodeURIComponent(t); a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); sheet(''); toast('WhatsApp ouvert : appuie sur Envoyer'); },
+ lgAs:v=>{ S.lgAs=v; render(); },
+ login:how=>{ const k=S.lgAs||'boss', a=ACCT[k]; if(how!=='face'&&(!$('#lg-id').value.trim()||!$('#lg-pw').value)) return toast('Tape ton adresse e-mail et ton mot de passe'); if(k==='tech'&&TECHS[0].blocked) return toast('Accès bloqué par Dylan : connexion refusée');
+   S.auth={who:k,keep:$('#lg-keep').checked}; S.role=k; S.view='home'; S.stack=[]; render(true); toast((how==='face'?'Face ID simulé · ':'')+'Connecté : '+a[0]); },
+ logout:()=>{ S.auth=null; sheet(''); render(true); toast('Déconnecté'); },
+ lgForgot:()=>sheet(`<b class="h2" style="font-size:20px">Mot de passe oublié</b><div class="small muted">Tu reçois un lien par e-mail pour choisir un nouveau mot de passe. Le lien ne marche qu’une fois et pendant un temps limité.</div><label class="field"><span>Adresse e-mail du compte</span><input class="in" type="email" value="${ACCT[S.lgAs||'boss'][2]}"></label><button class="btn" data-a="lgSent">Recevoir le lien</button><button class="btn ghost" data-a="closeSheet">Annuler</button>`),
+ lgSent:()=>{ sheet(''); toast('Envoi simulé : aucun e-mail n’est parti'); },
+ tBlock:id=>{ const t=TECHS.find(x=>x.id===id); t.blocked=!t.blocked; render(); toast(t.nom+(t.blocked?' : accès bloqué':' : accès rétabli')); },
+ invite:()=>sheet(`<b class="h2" style="font-size:20px">Inviter un technicien</b><div class="small muted">Il reçoit un lien pour créer son mot de passe. Il ne verra que ses interventions, ses chiffres et les prix de vente.</div><label class="field"><span>Prénom</span><input class="in" placeholder="Exemple : Sam"></label><label class="field"><span>Adresse e-mail</span><input class="in" type="email" placeholder="prenom@exemple.fr"></label><button class="btn" data-a="lgInvited">Envoyer l’invitation</button><button class="btn ghost" data-a="closeSheet">Annuler</button>`),
+ lgInvited:()=>{ sheet(''); toast('Invitation simulée : rien n’a été envoyé'); },
  sendAll:()=>{ dossier().sent=true; render(true); toast('Envoi simulé : rien n’a été envoyé'); },
  rvGo:n=>{ S.review=(S.review+ +n+CAT.length)%CAT.length; render(true); },
  rvOk:()=>{ const n=num($('#rv-prix').value), p=CAT[S.review]; if(n==null) return toast('Tapez le prix de vente HT, ou touchez « Passer »'); const a=$('#rv-achat')?num($('#rv-achat').value):S.valid[p.id]?.achat; S.valid[p.id]={des:$('#rv-des').value.trim()||p.designation,prix:n,photo:$('#rv-photo').checked}; if(a!=null) S.valid[p.id].achat=a; const ch=$('#rv-chrono')?$('#rv-chrono').value.trim():S.valid[p.id].chrono; if(ch) S.valid[p.id].chrono=ch; S.review=(S.review+1)%CAT.length; render(true); toast('Produit validé'); }
@@ -1248,14 +1273,14 @@ document.addEventListener('toggle',e=>{ const k=e.target.dataset&&e.target.datas
 /* ---------- Mémoire de l'appareil ----------
    Tout ce qui est saisi (clients, dossiers, prix, droits) est gardé sur ce téléphone, pour ne rien perdre quand l'appli se ferme ou se met à jour. Rien ne part sur Internet. */
 const STORE='dl-devis-etat-1';
-function snapshot(light){ return JSON.stringify({v:1,clients:S.clients,dossiers:light?S.dossiers.map(d=>({...d,avant:[],apres:[]})):S.dossiers,reqs:S.reqs,valid:S.valid,nDev:S.nDev,nFac:S.nFac,online:S.online,role:S.role,rights:TECHS.map(t=>!!t.canPrice),
+function snapshot(light){ return JSON.stringify({v:1,clients:S.clients,dossiers:light?S.dossiers.map(d=>({...d,avant:[],apres:[]})):S.dossiers,reqs:S.reqs,valid:S.valid,nDev:S.nDev,nFac:S.nFac,online:S.online,role:S.role,auth:S.auth&&S.auth.keep?S.auth:null,blocked:TECHS.map(t=>!!t.blocked),rights:TECHS.map(t=>!!t.canPrice),
   prices:Object.fromEntries(S.models.filter(m=>m.lines.some(l=>l.ht!=null||l.achat!=null)).map(m=>[m.id,m.lines.map(l=>[l.ht??null,l.achat??null])])),
   mine:S.models.filter(m=>/^m\d{6,}$/.test(m.id)),nav:{view:S.view,did:S.did,cidV:S.cidV,docK:S.docK,gk:S.gk,docTab:S.docTab,stack:S.stack,pick:S.pick}}); }
 let saveT; function saveSoon(){ clearTimeout(saveT); saveT=setTimeout(()=>{ try{ localStorage.setItem(STORE,snapshot()); }catch(e){ try{ localStorage.setItem(STORE,snapshot(true)); }catch(e2){} } },250); }
 function restore(){ let o; try{ o=JSON.parse(localStorage.getItem(STORE)||'null',(k,v)=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v)?new Date(v):v); }catch(e){ return; }
   if(!o||o.v!==1||!Array.isArray(o.clients)||!Array.isArray(o.dossiers)) return;
   try{ S.clients=o.clients; S.dossiers=o.dossiers; S.reqs=o.reqs||[]; S.valid=o.valid||{}; S.nDev=o.nDev||S.nDev; S.nFac=o.nFac||S.nFac; S.online=o.online!==false; S.role=o.role==='tech'?'tech':'boss';
-    (o.rights||[]).forEach((r,i)=>{ if(TECHS[i]) TECHS[i].canPrice=!!r; });
+    (o.rights||[]).forEach((r,i)=>{ if(TECHS[i]) TECHS[i].canPrice=!!r; }); (o.blocked||[]).forEach((r,i)=>{ if(TECHS[i]) TECHS[i].blocked=!!r; }); S.auth=o.auth||null;
     (o.mine||[]).forEach(m=>{ if(!S.models.some(x=>x.id===m.id)) S.models.unshift(m); });
     Object.entries(o.prices||{}).forEach(([id,P])=>{ const m=S.models.find(x=>x.id===id); if(!m) return; P.forEach((p,i)=>{ const l=m.lines[i]; if(!l||l.kind!=='libre') return; if(p[0]!=null) l.ht=p[0]; if(p[1]!=null) l.achat=p[1]; }); delete m.prop; });
     const n=o.nav||{}; if(n.view&&V[n.view]&&(!['flow','attc'].includes(n.view)||S.dossiers.some(d=>d.id===n.did))&&(n.view!=='client'||S.clients.some(c=>c.id===n.cidV))&&(n.view!=='doc')&&(n.view!=='gamme'||G.has(n.gk))){ Object.assign(S,{view:n.view,did:n.did,cidV:n.cidV,docK:n.docK,gk:n.gk,docTab:n.docTab||'devis',stack:Array.isArray(n.stack)?n.stack:[],pick:!!n.pick}); if(n.view==='newc') S.view='home'; }

@@ -794,7 +794,20 @@ function accessLine(c){ const A=accAll(c);
 function accessCard(c){ const R=[['Bâtiment / escalier',c.bat],['Étage',c.etage],['Porte',c.porte],['Code d’entrée',c.code],['Interphone',c.inter]].filter(x=>x[1]);
   return `<div class="card"><div class="row between"><b>Accès chez le client</b><span class="chip off">${esc(c.tel)}</span></div><div class="small">${esc(c.adr)}, ${esc(c.cp)} ${esc(c.ville)}</div>${R.length?`<div class="psub" style="padding:0;font-size:14.5px">${R.map(x=>`<span class="muted">${x[0]}</span><span>${esc(x[1])}</span>`).join('')}</div>`:'<div class="note">Pas d’étage ni de code renseignés sur la fiche.</div>'}</div>`; }
 const TODO=t=>`<span class="todo">${t}</span>`;
-function phead(t,no){ return `<div class="ph"><div class="phtop"><img src="logo-main.png" alt="Dylan Locksmith"><div class="dt" style="${t.length>8?'font-size:19px':''}">${t}<small>${no||''}</small></div></div><div class="phbar"><span>Le réflexe de confiance</span><span>Artisan serrurier · Paris et Île-de-France</span></div><div class="phinfo">06 98 27 38 98 · contact@dylanlocksmith.fr · www.dylanlocksmith.fr<br>Dylan Locksmith est la marque de BATI PROSERVICE, SAS au capital de 1 000 €<br>10 rue du Lac, 94160 Saint-Mandé · SIRET 892 505 017 00020 · RCS Créteil<br>TVA FR07892505017 · Assurance RC Pro : ${TODO('à compléter')}</div></div>`; }
+function phead(t,no){ return `<div class="ph"><div class="phtop"><img src="logo-main.png" alt="Dylan Locksmith"><div class="dt" style="${t.length>8?'font-size:19px':''}">${t}<small>${no||''}</small></div></div><div class="phbar"><span>Le réflexe de confiance</span><span>Artisan serrurier · Paris et Île-de-France</span></div><div class="phinfo">06 98 27 38 98 · contact@dylanlocksmith.fr · www.dylanlocksmith.fr</div></div>`; }
+/* Conditions générales de vente, au dos du devis et de la facture : c'est là que figure l'identité légale de la société (demande de Dylan, 6 décembre 2026). Texte proposé, à faire relire par un avocat. */
+function cgv(){ const a=(t,x)=>`<p style="margin:0"><b>${t}</b> ${x}</p>`;
+  return `<div class="paper" style="margin-top:12px"><div class="pb" style="font-size:11.5px;line-height:1.45;gap:7px"><h3 style="font-size:15px">Conditions générales de vente</h3>
+   <p style="margin:0">Dylan Locksmith est la marque de <b>BATI PROSERVICE</b>, société par actions simplifiée au capital de 1 000 €, dont le siège est 10 rue du Lac, 94160 Saint-Mandé. SIRET 892 505 017 00020 · RCS Créteil · TVA FR07892505017. Assurance responsabilité civile professionnelle : ${TODO('à compléter')}. Téléphone 06 98 27 38 98 · contact@dylanlocksmith.fr.</p>
+   ${a('1. Devis.','Le devis est gratuit et valable 1 mois. Il est remis et signé par le client avant toute intervention. Tout travail supplémentaire fait l’objet d’un devis complémentaire signé avant d’être réalisé.')}
+   ${a('2. Prix.','Les prix sont indiqués en euros, hors taxes et toutes taxes comprises. La TVA est celle en vigueur au jour de l’intervention ; le taux réduit s’applique sur la déclaration du client concernant son logement.')}
+   ${a('3. Acompte et paiement.','Un acompte peut être demandé à la signature du devis. Le solde est payable à la fin de l’intervention, par carte bancaire, virement, espèces dans la limite légale, ou en plusieurs fois avec notre partenaire, sous réserve de son acceptation.')}
+   ${a('4. Retard de paiement.','Pour les clients professionnels, tout retard entraîne des pénalités de retard au taux de '+TODO('à compléter')+' et une indemnité forfaitaire de recouvrement de 40 €.')}
+   ${a('5. Intervention.','Le client déclare avoir le droit de faire ouvrir ou modifier la porte concernée. Un justificatif d’identité ou de domicile peut lui être demandé.')}
+   ${a('6. Rétractation.',TODO('article à rédiger avec ton avocat : intervention à domicile, urgence demandée par le client'))}
+   ${a('7. Garanties.','Les produits bénéficient des garanties légales et de la garantie du fabricant. Garantie sur la main-d’œuvre : '+TODO('à compléter')+'.')}
+   ${a('8. Réclamations et médiation.','Toute réclamation est à adresser à contact@dylanlocksmith.fr. À défaut d’accord, le client particulier peut saisir gratuitement le médiateur de la consommation : '+TODO('à compléter')+'.')}
+   ${a('9. Données personnelles.','Les informations du client servent uniquement à établir ses devis, factures et attestations et à assurer le suivi de l’intervention. Il peut demander à y accéder, les faire corriger ou supprimer à contact@dylanlocksmith.fr.')}</div></div>`; }
 const MODES=['Carte bancaire','Virement','Espèces','Cofidis Pay'];
 function acAmt(d){ const a=d.ac,t=total(d); if(!a||!a.on||!t) return 0; if(a.paidAt) return a.paid; const min=Math.ceil(t*30)/100, v=a.mode==='pct'?Math.round(t*a.val)/100:a.val; return Math.min(t,Math.max(min,v)); }
 const due=d=>total(d)-(d.ac&&d.ac.paidAt?d.ac.paid:0);
@@ -817,13 +830,15 @@ function paper(d,k){
     <div class="kv"><div><div class="label">Numéro</div>${esc(d.devNo||'attribué à la signature')}</div><div><div class="label">Date</div>${fdate(d.devAt||today)} à ${ftime(d.devAt||today)}</div></div><hr>${pclient(d)}<hr>${plines(d)}${pac(d,'devis')}<hr>${pobs(d,'Observations et travaux à effectuer')}
     <div class="note">Devis gratuit. Durée de validité de l’offre : 1 mois. ${d.urg?'Intervention urgente demandée expressément par le client à son domicile.':''}</div>
     ${d.sig1?`<div><div class="label">Accord du client</div><img class="sigimg" src="${d.sig1}" alt="Signature du client"><div class="note">Cette signature vaut accord du client : « Devis reçu avant l’exécution des travaux. Bon pour accord. » Signé à l’écran le ${fdate(d.sig1At)} à ${ftime(d.sig1At)}.</div></div>`:`<div class="note">En attente de la signature du client.</div>`}</div></div>
-    <div class="note">Les mentions obligatoires du devis de dépannage (arrêté du 24 janvier 2017) seront vérifiées avec ton expert-comptable avant la vraie appli.</div>`;
+    ${cgv()}
+    <div class="note">Les mentions obligatoires du devis de dépannage (arrêté du 24 janvier 2017) seront vérifiées avec ton expert-comptable avant la vraie appli. Les conditions générales sont un texte proposé, à faire relire par un avocat.</div>`;
   if(k==='facture') return `<div class="paper">${phead('Facture',esc(d.factNo||'numéro à l’émission'))}<div class="pb"><div>${exTag}</div>
     <div class="kv"><div><div class="label">Numéro</div>${esc(d.factNo||'attribué à l’émission')}</div><div><div class="label">Date</div>${fdate(d.factAt||today)}</div></div>
     <div class="note">Suite au devis ${esc(d.devNo)} signé le ${d.sig1At?fdate(d.sig1At):'—'}.</div><hr>${pclient(d)}<hr>${plines(d)}${pac(d,'facture')}<hr>${pobs(d,'Travaux réalisés')}
     <div>${d.pay?`<span class="chip">Payée</span> <span class="small">${esc(d.pay.m)}, le ${fdate(d.pay.at)} (simulé)</span>`:waitHtml(d)}</div>
     ${d.sig2?`<div><div class="label">Fin d’intervention</div><img class="sigimg" src="${d.sig2}" alt="Signature du client"><div class="note">Le client confirme que les travaux sont terminés. Signé à l’écran le ${fdate(d.sig2At)} à ${ftime(d.sig2At)}.</div></div>`:''}</div></div>
-    <div class="note">Le montant de la facture est exactement celui du devis signé.</div>`;
+    ${cgv()}
+    <div class="note">Le montant de la facture est exactement celui du devis signé. Les conditions générales sont un texte proposé, à faire relire par un avocat.</div>`;
   const c=client(d.cid), L=obsLines(d.att.obs||d.obs);
   return `<div class="paper">${phead('Attestation',d.factNo?'liée à la facture '+esc(d.factNo):'')}<div class="pb"><div class="row between"><h3>Attestation d’intervention</h3>${exTag}</div>
     <p>Je soussigné, Dylan Lévy, président de la société BATI PROSERVICE (Dylan Locksmith), artisan serrurier, atteste être intervenu le ${fdate(d.factAt||d.sig2At||today)} au ${esc(c.adr)}, ${esc(c.cp)} ${esc(c.ville)}, chez ${esc(c.nom)}.</p>

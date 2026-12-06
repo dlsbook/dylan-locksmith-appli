@@ -549,7 +549,7 @@ function miniMap(g){ const X=lon=>Math.max(8,Math.min(292,(lon-2.2)/(2.48-2.2)*3
   ${TECHS.map(t=>{const s=stOf(t); return `<g><circle cx="${X(t.lon)}" cy="${Y(t.lat)}" r="11" fill="${s==='on'?'#140E33':s==='busy'?'#FF9F0A':'#C7C7CC'}" stroke="#fff" stroke-width="2"/><text x="${X(t.lon)}" y="${Y(t.lat)+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" font-family="sans-serif">${t.nom[0]}</text></g>`}).join('')}
   ${g?`<circle cx="${X(g[1])}" cy="${Y(g[0])}" r="8" fill="#FFC533" stroke="#140E33" stroke-width="3"/>`:''}</svg></div>`; }
 
-/* Travaux et motifs habituels en serrurerie : listes données par Dylan, à compléter avec lui. */
+/* Travaux effectués habituels en serrurerie : listes données par Dylan, à compléter avec lui. */
 /* Liste demandée par Dylan le 6 décembre 2026 : un seul menu « Travaux à effectuer ». */
 const TRAVAUX=['Ouverture de porte fermée à clé','Remplacement de la serrure à l’identique, à la demande du client','Remplacement de la serrure à l’identique, mécanisme hors d’usage pour cause de vétusté','Suite à un cambriolage','Suite à une tentative d’effraction','Suite à une perte de clés','Suite à un vol de clés'];
 /* Anciens dossiers : les anciens choix « Travaux » et « Motifs » sont convertis vers la nouvelle liste, le reste est abandonné. */
@@ -558,6 +558,8 @@ const MOTIFS=[['camb','Suite à un cambriolage','suite à un cambriolage','s'],[
 /* État des lieux : ce que le serrurier constate en arrivant, avant de toucher à quoi que ce soit. Différent des travaux (ce qu'il va faire). */
 const ETATS=['Porte et serrure en bon état apparent','Porte déjà abîmée avant l’intervention','Traces d’effraction visibles','Serrure hors d’usage','Clé cassée dans le cylindre'];
 function obsLines(o){ migObs(o); const L=o.trav.map(i=>TRAVAUX[i]).filter(Boolean).map(x=>x+'.'); if((o.txt||'').trim()) L.push(o.txt.trim()); return L; }
+/* Dès que la facture est créée, l'attestation est générée toute seule si des travaux ont été cochés sur le devis (Dylan, 6 décembre 2026). */
+function autoAtt(d){ migObs(d.obs); if(d.obs.trav.length&&!d.att.k){ mkAtt(d); d.att.auto=true; } }
 const curObs=()=>S.view==='attc'?dossier().att.obs:dossier().obs;
 const mkAtt=d=>{ d.att.k='simple'; d.att.at=new Date(); migObs(d.obs); d.att.obs={motifs:[],trav:[...d.obs.trav],txt:d.obs.txt,v2:1}; };
 function obsBlock(o,title){ const L=obsLines(o);
@@ -812,7 +814,7 @@ function paper(d,k){
   const c=client(d.cid), L=obsLines(d.att.obs||d.obs);
   return `<div class="paper">${phead('Attestation',d.factNo?'liée à la facture '+esc(d.factNo):'')}<div class="pb"><div class="row between"><h3>Attestation d’intervention</h3>${exTag}</div>
     <p>Je soussigné, Dylan Locksmith, artisan serrurier, atteste être intervenu le ${fdate(d.factAt||d.sig2At||today)} au ${esc(c.adr)}, ${esc(c.cp)} ${esc(c.ville)}, chez ${esc(c.nom)}.</p>
-    ${L.length?`<div><div class="label">Travaux et motifs</div><ul style="margin:4px 0 0;padding-left:18px">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:`<p class="note">Aucune mention choisie pour l’instant.</p>`}
+    ${L.length?`<div><div class="label">Travaux effectués</div><ul style="margin:4px 0 0;padding-left:18px">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:`<p class="note">Aucune mention choisie pour l’instant.</p>`}
     ${d.factNo?`<p>Cette intervention a fait l’objet de la facture n° ${esc(d.factNo)} du ${fdate(d.factAt||today)}.</p>`:''}<p>Attestation remise au client pour servir et valoir ce que de droit.</p>
     <div class="kv"><div><div class="label">Fait le</div>${fdate(d.att.at||today)}</div><div><div class="label">Le serrurier</div><div style="height:40px;border-bottom:1.5px solid var(--navy)"></div></div></div></div></div>
     <div class="note">Document à part de la facture. Le serrurier atteste ce qu’il a fait et constaté ; les motifs indiqués par le client restent des déclarations du client. Texte à relire par Dylan.</div>`;
@@ -1024,7 +1026,7 @@ F[3]=d=>({html:`${S.role==='tech'?accessCard(client(d.cid)):''}<div class="h2">I
    <div class="btns"><button class="btn ghost sm" data-a="clearSig">Effacer</button><button class="btn ghost sm" data-a="exSig" data-v="2">Signature exemple</button></div>`}`,
    foot:flowFoot(d,'Préparer la facture',!!d.sig2)});
 
-F[4]=d=>({html:`<div class="h2">Facture</div>${paper(d,'facture')}
+F[4]=d=>({html:`<div class="h2">Facture</div>${d.att.k?`<div class="card"><div class="row between"><span class="small"><b>Attestation pour l’assurance</b><br><span class="muted">${d.att.auto?'Générée automatiquement':'Prête'}, rangée dans le dossier du client</span></span><button class="btn ghost sm" style="width:auto;flex:none" data-a="genAtt">Voir</button></div></div>`:''}${paper(d,'facture')}
    ${d.factNo?'':'<div class="note">Dans la vraie appli : le numéro est attribué à l’émission, à la suite du précédent, et une facture émise ne se modifie plus.</div>'}`,
    foot:d.factNo?flowFoot(d,d.pay?'Continuer':'Encaisser '+eur(due(d))):`<button class="btn" data-a="emit">Convertir le devis en facture</button>`});
 
@@ -1223,7 +1225,7 @@ const A={
  acM:v=>{ dossier().ac.m=v; render(); },
  acPay:()=>{ const d=dossier(), a=d.ac; a.paid=acAmt(d); a.paidAt=new Date(); render(); toast('Acompte de '+eur(a.paid)+' reçu (simulé)'); },
  unlock:()=>{ const d=dossier(); if(d.ac.paidAt) return toast('Un acompte est déjà encaissé : le devis ne se modifie plus'); d.sig1=null; d.sig2=null; d.recu=false; render(true); toast('Devis rouvert : nouvelle signature nécessaire'); },
- convert:id=>{ const d=S.dossiers.find(x=>x.id===id); d.factNo='F-2026-'+String(++S.nFac).padStart(4,'0'); d.factAt=new Date(); d.step=4; go('flow',{did:id}); toast('Devis converti en facture '+d.factNo+' (exemple)'); },
+ convert:id=>{ const d=S.dossiers.find(x=>x.id===id); d.factNo='F-2026-'+String(++S.nFac).padStart(4,'0'); d.factAt=new Date(); autoAtt(d); d.step=4; go('flow',{did:id}); toast('Devis converti en facture '+d.factNo+' (exemple)'); },
  ctype:v=>{ S.form.type=v; render(); },
  terms:v=>{ dossier().terms=+v; render(); },
  waitPay:()=>{ const d=dossier(), n=termsOf(d), x=new Date(d.factAt||Date.now()); x.setDate(x.getDate()+n); d.wait={terms:n,due:x,rel:[]}; d.later=true; d.step=7; render(true); toast('Facture en attente de règlement'); },
@@ -1312,7 +1314,7 @@ const A={
  clearSig:()=>render(), exSig:v=>{ const d=dossier(); if(v==='1'){ d.sig1=exSig(3); d.sig1At=new Date(); } else { d.sig2=exSig(4); d.sig2At=new Date(); } render(); },
  resign:v=>{ const d=dossier(); if(v==='1') d.sig1=null; else d.sig2=null; render(); },
  exPh:k=>{ const d=dossier(); d[k].push(exPhoto(k==='avant'?'Avant':'Après',k==='avant')); render(); },
- emit:()=>{ const d=dossier(); d.factNo='F-2026-'+String(++S.nFac).padStart(4,'0'); d.factAt=new Date(); toast('Facture '+d.factNo+' émise (exemple)'); render(); },
+ emit:()=>{ const d=dossier(); d.factNo='F-2026-'+String(++S.nFac).padStart(4,'0'); d.factAt=new Date(); autoAtt(d); toast('Facture '+d.factNo+' émise (exemple)'); render(); },
  startPay:()=>{S.paying=true; render(true)}, cancelPay:()=>{S.paying=false; render(true)},
  paid:m=>{ const d=dossier(); S.paying=false; d.pay={m,at:new Date()}; render(true); },
  skipPay:()=>{ const d=dossier(); d.later=true; d.step=7; render(true); },

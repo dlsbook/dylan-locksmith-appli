@@ -726,7 +726,7 @@ V.home=()=>{ if(S.role==='tech') return techHome();
   <label class="search">${I.search}<input id="q" placeholder="Nom, ville, téléphone" value="${esc(S.q)}" data-f="q" aria-label="Chercher un client"></label>
   <div class="row between"><span class="label">${pl(S.clients.length,'client')} ${exTag}</span><span class="label">Montant</span></div>
   <div class="list flat" id="res">${homeClients(fltC())}</div>`}; };
-V.newc=()=>({title:'Nouveau client',back:true,html:`${clientForm(S.form,true)}`,foot:`<button class="btn" data-a="saveC">Enregistrer le client</button>`});
+V.newc=()=>({title:'Nouveau client',back:true,html:`${clientForm(S.form,true)}`,foot:`<button class="btn" data-a="saveC">${S.role==='boss'?'Enregistrer et attribuer':'Enregistrer le client'}</button>`});
 V.attc=()=>{ const d=dossier(); return {title:'Attestation',back:true,html:`<div class="h2">Attestation</div><div class="note">Générée à partir de la facture${d.factNo?' '+esc(d.factNo):''}. Tu peux cocher ou décocher des mentions : la facture, elle, ne change pas.</div>${obsBlock(d.att.obs,'Mentions de l’attestation')}<div class="label">Aperçu</div>${paper(d,'att')}`,foot:`<button class="btn" data-a="attMail">${I.send} Envoyer l’attestation par e-mail</button><button class="btn ghost" data-a="attSave">Enregistrer et revenir</button>`}; };
 
 V.client=()=>{ const c=client(S.cidV), D=cDos(c.id), docs=docsOf().filter(x=>x.d.cid===c.id), amt=D.reduce((s,d)=>s+total(d),0), du=D.filter(d=>d.factNo&&!d.pay).reduce((s,d)=>s+due(d),0);
@@ -1201,7 +1201,7 @@ const A={
  paidU:v=>{ const [id,m]=v.split('|'), d=S.dossiers.find(x=>x.id===id); d.pay={m,at:new Date()}; sheet(''); render(); toast('Facture '+d.factNo+' marquée payée'); },
  exportC:v=>toast('Export simulé : « '+v+' » n’a pas été créé dans la maquette'),
  newC:()=>{ S.form={type:'part',siret:'',nom:'',tel:'',email:'',emails:[],etage:'',porte:'',bat:'',code:'',inter:'',adr:'',cp:'',ville:'',src:'Appel'}; go('newc'); },
- saveC:()=>{ const f=S.form; if(!f.nom.trim()||!f.adr.trim()||!f.cp.trim()) return toast('Nom, adresse et code postal sont nécessaires'); const c=addClient(f); S.view='client'; S.cidV=c.id; render(true); toast('Client enregistré'); },
+ saveC:()=>{ const f=S.form; if(!f.nom.trim()||!f.adr.trim()||!f.cp.trim()) return toast('Nom, adresse et code postal sont nécessaires'); const c=addClient(f); S.view='client'; S.cidV=c.id; if(S.role==='boss'){ newDossier(c.id); return toast('Client enregistré : choisis qui intervient'); } render(true); toast('Client enregistré'); },
  cFact:cid=>{ const D=cDos(cid), ok=D.filter(d=>d.sig1&&!d.factNo); if(ok.length===1) return A.convert(ok[0].id);
    if(ok.length>1) return sheet(`<b class="h2" style="font-size:22px">Quel devis facturer ?</b>${ok.map(d=>`<button class="btn ghost" data-a="convertS" data-v="${d.id}">${esc(d.devNo)} · ${eur(total(d))}</button>`).join('')}<button class="btn ghost" data-a="closeSheet">Annuler</button>`);
    const w=D.find(d=>!d.sig1&&!d.factNo); if(w){ go('flow',{did:w.id}); return toast('Fais d’abord signer le devis : la facture se crée ensuite'); } toast(D.length?'Tous les devis signés de ce client sont déjà facturés':'Commence par un devis : la facture se crée à partir du devis signé'); },
@@ -1249,7 +1249,7 @@ const A={
  unassign:()=>{ const d=dossier(); d.tech=null; d.acc=null; render(true); },
  accept:id=>{ const d=S.dossiers.find(x=>x.id===id); d.acc='ok'; if(S.view!=='flow') go('flow',{did:id}); else render(true); toast('Intervention acceptée'); },
  refuse:id=>{ const d=S.dossiers.find(x=>x.id===id); d.refused.push(d.tech); d.tech=null; d.acc=null; if(S.role==='tech'){ if(S.view==='flow') back(); else render(); toast('Intervention refusée : Dylan est prévenu (simulé)'); } else { render(true); toast('Refusée : choisis un autre technicien'); } }, tabHome:()=>tab('home'), nav:v=>go(v), closeSheet:(v,e)=>{ if(e.target.matches('.sheetbg,[data-a="closeSheet"]')) sheet(''); },
- newD:()=>newDossier(), newDFor:v=>newDossier(v),
+ newD:()=>newDossier(), newDFor:v=>{ const e=S.dossiers.find(d=>d.cid===v&&!d.devNo&&!d.lines.length&&!d.sent&&myD(d)); if(e) return A.openD(e.id); newDossier(v); },
  reqD:i=>{ const r=S.reqs.splice(i,1)[0]; const c=addClient(r.c); newDossier(c.id); toast('Fiche client créée (exemple)'); },
  openD:v=>{ S.ftab='info'; go('flow',{did:v}); }, openC:v=>go('client',{cidV:v}), openDoc:v=>go('doc',{docK:v.split('|')}), docTab:v=>{S.docTab=v; render()},
  fillEx:()=>{ Object.assign(S.form,{nom:'M. Robert',tel:'06 00 00 00 06',email:'robert@exemple.fr',adr:'14 rue de la Maquette',cp:'75012',ville:'Paris',etage:'3',porte:'gauche',bat:'B',code:'12A45',inter:'Robert'}); render(); },

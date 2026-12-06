@@ -802,6 +802,21 @@ function paper(d,k){
 }
 
 /* ---------- Parcours d'un dossier ---------- */
+/* Essai demandé par Dylan (6 décembre 2026) : pour le technicien, le dossier est rangé en onglets (Informations, Notes, Devis, Paiements, Factures) au lieu de la barre des 7 étapes. Les onglets mènent aux mêmes écrans. */
+const FTABS=[['info','Infos'],['notes','Notes'],['devis','Devis'],['pay','Paiements'],['fact','Factures']];
+const ftabsOn=d=>S.role==='tech'&&S.tabsMode!==false&&!!d.cid;
+const ftabCur=d=>S.ftab==='info'?'info':S.ftab?S.ftab.slice(5):d.step<=2?'devis':d.step===3?'notes':d.step===5?'pay':'fact';
+const ftabStep=(d,k)=>({devis:d.sig1?2:1,notes:3,fact:d.sent?7:4,pay:5})[k];
+function ftabsBar(d){ const cur=ftabCur(d); return `<div class="steps" style="padding-top:8px;padding-bottom:8px"><div class="seg" role="group" aria-label="Parties du dossier">${FTABS.map(t=>`<button style="font-size:12.5px;padding-left:2px;padding-right:2px;min-width:0" data-a="ftab" data-v="${t[0]}" aria-pressed="${cur===t[0]}">${t[1]}</button>`).join('')}</div></div>`; }
+function infoTab(d){ const c=client(d.cid), [s,k]=statut(d), ms=maxStep(d), nx=ms===6?7:ms;
+  return {html:`<div class="card hl"><div class="row between"><b class="h2" style="font-size:21px">${esc(d.lines[0]?d.lines[0].label.split('\n')[0]:'Devis à préparer')}</b><span class="chip ${k}" style="flex:none">${s}</span></div>
+    <div><b>${esc(c.nom)}</b> ${exTag}</div><div class="small">${esc(c.adr)}, ${esc(c.cp)} ${esc(c.ville)}</div><div class="small muted">${esc(c.tel||'')}${d.started?' · démarrée le '+fdate(d.started)+' à '+ftime(d.started):''}</div>
+    <div class="btns" style="grid-template-columns:repeat(3,1fr)"><button class="btn dark sm" data-a="startGo">Itinéraire</button>${c.tel?`<a class="btn ghost sm" style="text-decoration:none" href="tel:${esc(String(c.tel).replace(/[^+\d]/g,''))}">Appeler</a>`:''}<button class="btn ghost sm" data-a="msg" data-v="${c.id}">Message</button></div></div>
+   ${accessCard(c)}
+   <div class="card"><div class="psub" style="padding:0;font-size:14.5px"><span>Devis</span><span>${d.lines.length?eur(total(d))+(d.sig1?' · signé':d.devNo?' · à signer':''):'à préparer'}</span><span>Facture</span><span>${d.factNo?esc(d.factNo):'pas encore'}</span><span>Paiement</span><span>${d.pay?'encaissé':d.factNo?'à encaisser':'—'}</span></div></div>`,
+   foot:`<button class="btn" data-a="ftabNext">${d.sent?'Voir le dossier terminé':'Continuer : '+STEPS[nx]}</button>`}; }
+function lockTab(d,k){ const t={notes:['Notes et photos','Les notes et les photos de l’intervention s’ouvrent une fois le devis signé par le client.'],fact:['Factures','La facture se crée après l’intervention, à partir du devis signé.'],pay:['Paiements','Le paiement s’ouvre une fois la facture créée.'],devis:['Devis','Choisis d’abord le client.']}[k];
+  return {html:`<div class="h2">${t[0]}</div><div class="card"><div class="small muted">${t[1]}</div></div>`,foot:`<button class="btn" data-a="ftabNext">Continuer : ${STEPS[maxStep(d)===6?7:maxStep(d)]}</button>`}; }
 /* Après « Accepter », le technicien voit « Démarrer » : il choisit son GPS (Waze, Plans ou Google Maps) et l'itinéraire s'ouvre vers l'adresse du client. */
 const needStart=d=>S.role==='tech'&&d.tech==='t1'&&d.acc==='ok'&&!d.started&&d.cid&&d.step<=1&&!d.devNo;
 const GPS=[['waze','Waze',a=>'https://waze.com/ul?q='+a+'&navigate=yes'],['plans','Plans (Apple)',a=>'https://maps.apple.com/?daddr='+a+'&dirflg=d'],['gmaps','Google Maps',a=>'https://www.google.com/maps/dir/?api=1&destination='+a+'&travelmode=driving']];
@@ -1018,7 +1033,7 @@ F[7]=d=>{ const c=client(d.cid); const docs=[['Devis signé '+d.devNo,1],['Factu
     <div class="note">Simulation : aucun message ne part. L’envoi par WhatsApp demandera un compte WhatsApp Business (à vérifier avant de le promettre).</div>`,
    foot:d.sent?`<button class="btn dark" data-a="tabHome">Retour à l’accueil</button>`:`<button class="btn" data-a="sendAll">${I.send} Envoyer au client (simulé)</button>`}; };
 
-V.flow=()=>{ const d=dossier(), as=d.step>=1&&d.acc!=='ok', st=!as&&needStart(d); const r=as?assignScr(d):st?startScr(d):F[d.step](d); return {title:d.cid?client(d.cid).nom:'Nouveau dossier',back:true,msg:d.cid||'',steps:d,stepLabel:as?'Attribution':st?'Trajet':'',html:r.html,foot:r.foot}; };
+V.flow=()=>{ const d=dossier(), as=d.step>=1&&d.acc!=='ok', st=!as&&needStart(d); const tb=!as&&!st&&ftabsOn(d), r=as?assignScr(d):st?startScr(d):tb&&S.ftab==='info'?infoTab(d):tb&&S.ftab?lockTab(d,S.ftab.slice(5)):F[d.step](d); return {title:d.cid?client(d.cid).nom:'Nouveau dossier',back:true,msg:d.cid||'',steps:d,tabs:tb,stepLabel:as?'Attribution':st?'Trajet':'',html:r.html,foot:r.foot}; };
 
 /* ---------- Catalogue ---------- */
 const noImg=`<span class="pimg">${I.key}</span>`;
@@ -1123,7 +1138,7 @@ V.about=()=>({title:'À propos',back:true,html:`<div class="about col">${ABOUT}<
 function render(top){ if(LOGIN&&!S.auth) S.view='login'; $('#role').style.display=LOGIN?'none':''; const v=V[S.view](); const inTab=TABS.some(t=>t[0]===S.view);
   $('#role').innerHTML=`<span>Vue</span><div class="seg" role="group" aria-label="Vue de démonstration"><button data-a="role" data-v="boss" aria-pressed="${S.role==='boss'}">Dylan</button><button data-a="role" data-v="tech" aria-pressed="${S.role==='tech'}">Technicien</button></div>`;
   $('#top').innerHTML=(v.back?`<button class="tb" data-a="back" aria-label="Retour">${I.back}</button>`:`<span class="appico"><img src="logo-dl.png" alt="DL"></span>`)+`<h1>${esc(v.title)}${v.sub?`<small>${v.sub}</small>`:''}</h1>${v.msg?`<button class="tb" data-a="msg" data-v="${v.msg}" aria-label="Envoyer un message WhatsApp au client">${ic('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>')}</button>`:''}<span class="demo">Maquette</span>`;
-  const d=v.steps; $('#steps').innerHTML=d?`<div class="steps"><div class="row between"><b class="small">Étape ${d.step>6?7:d.step+1} sur 7 · ${v.stepLabel||STEPS[d.step]}</b>${v.stepLabel||!d.factNo?`<span class="small muted">${v.stepLabel?'Ensuite : Devis':d.step<7?'Ensuite : '+STEPS[d.step===5?7:d.step+1]:''}</span>`:`<button class="pillbtn" data-a="genAtt">${I.shield} Attestation</button>`}</div><div class="bar">${STEPS.map((s,i)=>i===6?'':`<button class="${i<d.step?'on':i===d.step?'cur':''}" data-a="goStep" data-v="${i}" aria-label="Étape ${i+1} : ${s}" ${i>maxStep(d)?'disabled':''}><i></i></button>`).join('')}</div></div>`:'';
+  const d=v.steps; $('#steps').innerHTML=d&&v.tabs?ftabsBar(d):d?`<div class="steps"><div class="row between"><b class="small">Étape ${d.step>6?7:d.step+1} sur 7 · ${v.stepLabel||STEPS[d.step]}</b>${v.stepLabel||!d.factNo?`<span class="small muted">${v.stepLabel?'Ensuite : Devis':d.step<7?'Ensuite : '+STEPS[d.step===5?7:d.step+1]:''}</span>`:`<button class="pillbtn" data-a="genAtt">${I.shield} Attestation</button>`}</div><div class="bar">${STEPS.map((s,i)=>i===6?'':`<button class="${i<d.step?'on':i===d.step?'cur':''}" data-a="goStep" data-v="${i}" aria-label="Étape ${i+1} : ${s}" ${i>maxStep(d)?'disabled':''}><i></i></button>`).join('')}</div></div>`:'';
   const scr=$('#scr'); const y=scr.scrollTop; scr.classList.toggle('fit',!!v.fit); scr.innerHTML=v.html; scr.scrollTop=top?0:y;
   $('#foot').innerHTML=(v.foot?`<div class="foot">${v.foot}</div>`:'')+((inTab)?`<nav class="tabs" aria-label="Menu">${TABS.map(t=>`<button data-a="tab" data-v="${t[0]}" ${S.view===t[0]?'aria-current="page"':''}>${t[2]}<span>${t[1]}</span></button>`).join('')}</nav>`:'');
   const pd=S.present&&S.dossiers.find(x=>x.id===S.present), ps0=$('.pscroll'), py=ps0?ps0.scrollTop:0;
@@ -1159,7 +1174,7 @@ function initSig(){ const c=$('#present #sig')||$('#sig'); if(!c) return; sigDir
 function saveSig(url){ const d=dossier(); if(d.step===2){ d.sig1=url; d.sig1At=new Date(); } else { d.sig2=url; d.sig2At=new Date(); } toast('Signature enregistrée'); render(); }
 
 /* ---------- Actions ---------- */
-function newDossier(cid){ const c=cid&&client(cid); const d={id:'d'+(S.dossiers.length+1),cid:cid||null,zone:c?zoneOf(c.cp):'paris',soir:isSoir(),lines:[],devNo:null,devAt:null,sig1:null,avant:[],apres:[],notes:'',sig2:null,factNo:null,pay:null,att:{k:'',m:[]},sent:false,step:cid?1:0,urg:true,recu:false,obs:{motifs:[],trav:[],txt:''},ac:{on:true,mode:'pct',val:30,m:'Carte bancaire',paidAt:null,paid:0},tech:S.role==='tech'?'t1':null,acc:S.role==='tech'?'ok':null,started:S.role==='tech'?new Date():null,refused:[]};
+function newDossier(cid){ S.ftab=null; const c=cid&&client(cid); const d={id:'d'+(S.dossiers.length+1),cid:cid||null,zone:c?zoneOf(c.cp):'paris',soir:isSoir(),lines:[],devNo:null,devAt:null,sig1:null,avant:[],apres:[],notes:'',sig2:null,factNo:null,pay:null,att:{k:'',m:[]},sent:false,step:cid?1:0,urg:true,recu:false,obs:{motifs:[],trav:[],txt:''},ac:{on:true,mode:'pct',val:30,m:'Carte bancaire',paidAt:null,paid:0},tech:S.role==='tech'?'t1':null,acc:S.role==='tech'?'ok':null,started:S.role==='tech'?new Date():null,refused:[]};
   S.dossiers.unshift(d); S.form={type:'part',siret:'',nom:'',tel:'',email:'',emails:[],etage:'',porte:'',bat:'',code:'',inter:'',adr:'',cp:'',ville:'',src:'Sur place'}; go('flow',{did:d.id}); }
 function addClient(f){ const c={type:'part',...f,id:'c'+(S.clients.length+1)}; c.email=[f.email,...(f.emails||[])].map(x=>(x||'').trim()).filter(Boolean).join(', '); delete c.emails; S.clients.unshift(c); return c; }
 function reprice(d){ d.lines.forEach(l=>{ if(l.kind==='presta') l.pu=prixP(PREST.find(p=>p.k===l.key),d.zone,d.soir); }); }
@@ -1228,7 +1243,7 @@ const A={
  refuse:id=>{ const d=S.dossiers.find(x=>x.id===id); d.refused.push(d.tech); d.tech=null; d.acc=null; if(S.role==='tech'){ if(S.view==='flow') back(); else render(); toast('Intervention refusée : Dylan est prévenu (simulé)'); } else { render(true); toast('Refusée : choisis un autre technicien'); } }, tabHome:()=>tab('home'), nav:v=>go(v), closeSheet:(v,e)=>{ if(e.target.matches('.sheetbg,[data-a="closeSheet"]')) sheet(''); },
  newD:()=>newDossier(), newDFor:v=>newDossier(v),
  reqD:i=>{ const r=S.reqs.splice(i,1)[0]; const c=addClient(r.c); newDossier(c.id); toast('Fiche client créée (exemple)'); },
- openD:v=>go('flow',{did:v}), openC:v=>go('client',{cidV:v}), openDoc:v=>go('doc',{docK:v.split('|')}), docTab:v=>{S.docTab=v; render()},
+ openD:v=>{ S.ftab=S.role==='tech'?'info':null; go('flow',{did:v}); }, openC:v=>go('client',{cidV:v}), openDoc:v=>go('doc',{docK:v.split('|')}), docTab:v=>{S.docTab=v; render()},
  fillEx:()=>{ Object.assign(S.form,{nom:'M. Robert',tel:'06 00 00 00 06',email:'robert@exemple.fr',adr:'14 rue de la Maquette',cp:'75012',ville:'Paris',etage:'3',porte:'gauche',bat:'B',code:'12A45',inter:'Robert'}); render(); },
  src:v=>{S.form.src=v; render()}, pickC:v=>{ const d=dossier(); d.cid=v; d.zone=zoneOf(client(v).cp); render(true); }, chgClient:()=>{ const d=dossier(); if(d.devNo) return toast('Le devis est déjà émis pour ce client'); d.cid=null; render(true); },
  zone:v=>{ const d=dossier(); d.zone=v; reprice(d); render(); }, soir:v=>{ const d=dossier(); d.soir=v==='1'; reprice(d); render(); },
@@ -1287,9 +1302,11 @@ const A={
  ctrSign:k=>sheet(`<b class="h2" style="font-size:20px">${DCTR.find(x=>x[0]===k)[1]}</b><div class="card"><div class="small muted">Le texte du contrat s’affichera ici en entier. Il est à fournir par Dylan, relu par son avocat ou son comptable.</div></div><label class="check"><input type="checkbox" id="ctr-ok"><span>J’ai lu ce document et je l’accepte</span></label><button class="btn" data-a="ctrOk" data-v="${k}">Signer</button><button class="btn ghost" data-a="closeSheet">Annuler</button><div class="note">La date et l’heure de la signature sont enregistrées.</div>`),
  ctrOk:k=>{ if(!$('#ctr-ok').checked) return toast('Coche la case pour confirmer que tu as lu le document'); TECHS[0].dos.ctr[k]=new Date(); sheet(''); render(); toast('Document signé (simulé)'); },
  startGo:()=>sheet(`<b class="h2" style="font-size:20px">Ouvrir l’itinéraire avec</b><div class="list">${GPS.map(g=>`<button class="item" style="grid-template-columns:1fr auto" data-a="startGps" data-v="${g[0]}"><span><b>${g[1]}</b></span><span class="chev">${I.chev}</span></button>`).join('')}</div><button class="btn ghost" data-a="startGps" data-v="">Je suis déjà sur place</button><button class="btn ghost" data-a="closeSheet">Annuler</button>`),
- startGps:k=>{ const d=dossier(), c=client(d.cid), g=GPS.find(x=>x[0]===k); d.started=new Date(); sheet('');
+ startGps:k=>{ const d=dossier(), c=client(d.cid), g=GPS.find(x=>x[0]===k); if(!d.started) d.started=new Date(); S.ftab='info'; sheet('');
    if(g){ const a=document.createElement('a'); a.href=g[2](encodeURIComponent([c.adr,c.cp,c.ville].filter(Boolean).join(' '))); a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); }
    render(true); toast(g?g[1]+' ouvert · bonne route':'Intervention démarrée'); },
+ ftab:k=>{ const d=dossier(); if(k==='info') S.ftab='info'; else { const s=ftabStep(d,k); if(s>maxStep(d)) S.ftab='lock:'+k; else { S.ftab=null; d.step=s; } } render(true); },
+ ftabNext:()=>{ const d=dossier(), m=maxStep(d); S.ftab=null; d.step=m===6?7:m; render(true); },
  sendAll:()=>{ const d=dossier(); d.sent=true; logMail(d,[d.factNo?'Facture '+d.factNo:'',d.devNo?'devis '+d.devNo:'',d.att&&d.att.k?'attestation':''].filter(Boolean).join(', ').replace(/^./,x=>x.toUpperCase())||'Documents'); render(true); toast('Envoi simulé : rien n’a été envoyé'); },
  rvGo:n=>{ S.review=(S.review+ +n+CAT.length)%CAT.length; render(true); },
  rvOk:()=>{ const n=num($('#rv-prix').value), p=CAT[S.review]; if(n==null) return toast('Tapez le prix de vente HT, ou touchez « Passer »'); const a=$('#rv-achat')?num($('#rv-achat').value):S.valid[p.id]?.achat; S.valid[p.id]={des:$('#rv-des').value.trim()||p.designation,prix:n,photo:$('#rv-photo').checked}; if(a!=null) S.valid[p.id].achat=a; const ch=$('#rv-chrono')?$('#rv-chrono').value.trim():S.valid[p.id].chrono; if(ch) S.valid[p.id].chrono=ch; S.review=(S.review+1)%CAT.length; render(true); toast('Produit validé'); }

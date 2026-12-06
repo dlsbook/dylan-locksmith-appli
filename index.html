@@ -609,7 +609,7 @@ const prestLine=(k,zone,soir)=>{const p=PREST.find(x=>x.k===k); return {kind:'pr
 S.dossiers.push(
  {id:'d1',cid:'c1',zone:'paris',soir:false,lines:[prestLine('claq-s','paris',false)],devNo:'D-2026-0001',devAt:today,sig1:exSig(1),sig1At:today,avant:[exPhoto('Avant',true)],apres:[exPhoto('Après',false)],notes:'',sig2:exSig(2),sig2At:today,factNo:'F-2026-0001',pay:{m:'Carte, Tap to Pay SumUp',at:today},att:{k:'perte',m:[3]},sent:true,step:7,urg:true,recu:true},
  {id:'d2',cid:'c3',zone:'pc',soir:false,lines:[prestLine('cle-b','pc',false)],devNo:'D-2026-0002',devAt:today,sig1:null,avant:[],apres:[],notes:'',sig2:null,factNo:null,pay:null,att:{k:'',m:[]},sent:false,step:2,urg:true,recu:false});
-Object.assign(S.dossiers[0],{tech:'dylan',acc:'ok',refused:[]}); Object.assign(S.dossiers[1],{tech:'t1',acc:'ok',refused:[]});
+Object.assign(S.dossiers[0],{tech:'dylan',acc:'ok',refused:[]}); Object.assign(S.dossiers[1],{tech:'t1',acc:'ok',started:today,refused:[]});
 S.dossiers.unshift({id:'d3',cid:'c2',zone:'pc',soir:false,lines:[],devNo:null,devAt:null,sig1:null,avant:[],apres:[],notes:'',sig2:null,factNo:null,pay:null,att:{k:'',m:[]},sent:false,step:1,urg:true,recu:false,tech:'t1',acc:'pending',refused:[]});
 const dAgo=n=>{ const x=new Date(today); x.setDate(x.getDate()-n); return x; };
 S.autoRel=true; S.mails=[{at:dAgo(1),by:'Alex',cid:'c3',what:'Devis D-2026-0002',to:'petit@exemple.fr',ex:1},{at:dAgo(2),by:'Dylan',cid:'c1',what:'Facture F-2026-0001, devis D-2026-0001, attestation',to:'martin@exemple.fr',ex:1}]; S.clients.forEach(c=>c.type='part');
@@ -802,6 +802,15 @@ function paper(d,k){
 }
 
 /* ---------- Parcours d'un dossier ---------- */
+/* Après « Accepter », le technicien voit « Démarrer » : il choisit son GPS (Waze, Plans ou Google Maps) et l'itinéraire s'ouvre vers l'adresse du client. */
+const needStart=d=>S.role==='tech'&&d.tech==='t1'&&d.acc==='ok'&&!d.started&&d.cid&&d.step<=1&&!d.devNo;
+const GPS=[['waze','Waze',a=>'https://waze.com/ul?q='+a+'&navigate=yes'],['plans','Plans (Apple)',a=>'https://maps.apple.com/?daddr='+a+'&dirflg=d'],['gmaps','Google Maps',a=>'https://www.google.com/maps/dir/?api=1&destination='+a+'&travelmode=driving']];
+function startScr(d){ const c=client(d.cid);
+  return {html:`<div class="row between"><div class="h2">Intervention acceptée</div>${exTag}</div>
+   <div class="card hl"><b style="font-size:18px">${esc(c.nom)}</b><div class="small">${esc(c.adr)}, ${esc(c.cp)} ${esc(c.ville)}</div><div class="small muted">${fkm(km(geo(c.cp),TECHS[0]))} de toi · ${esc(c.tel||'')}</div>${d.lines[0]?`<div class="small"><b>${esc(d.lines[0].label.split('\n')[0])}</b></div>`:''}</div>
+   ${accessCard(c)}
+   <div class="note">Touche « Démarrer » pour ouvrir l’itinéraire dans ton GPS. Le bouton en haut à droite prévient le client par WhatsApp.</div>`,
+   foot:`<button class="btn" data-a="startGo">Démarrer</button>`}; }
 function flowFoot(d,label,ok=true,extra=''){ return `${extra}<button class="btn" data-a="next" ${ok?'':'disabled'}>${label}</button>`; }
 function clientForm(f,fill){ const inp=(k,lab,extra='',df)=>`<label class="cf"><span>${lab}</span><input class="in" id="f-${k}" data-f="form.${df||k}" value="${esc(df?f.emails[+k.slice(1)]:f[k])}" autocomplete="off" ${extra}></label>`;
   return `<div class="cform ${fill?'fill':''}"><div class="cf"><span class="row between">Type de client<button class="link" style="min-height:0;padding:0;font-size:12.5px" data-a="fillEx">Remplir avec un exemple</button></span><div class="seg" role="group" aria-label="Type de client"><button data-a="ctype" data-v="part" aria-pressed="${f.type!=='soc'}">Particulier</button><button data-a="ctype" data-v="soc" aria-pressed="${f.type==='soc'}">Société</button></div></div>
@@ -1009,7 +1018,7 @@ F[7]=d=>{ const c=client(d.cid); const docs=[['Devis signé '+d.devNo,1],['Factu
     <div class="note">Simulation : aucun message ne part. L’envoi par WhatsApp demandera un compte WhatsApp Business (à vérifier avant de le promettre).</div>`,
    foot:d.sent?`<button class="btn dark" data-a="tabHome">Retour à l’accueil</button>`:`<button class="btn" data-a="sendAll">${I.send} Envoyer au client (simulé)</button>`}; };
 
-V.flow=()=>{ const d=dossier(), as=d.step>=1&&d.acc!=='ok'; const r=as?assignScr(d):F[d.step](d); return {title:d.cid?client(d.cid).nom:'Nouveau dossier',back:true,msg:d.cid||'',steps:d,stepLabel:as?'Attribution':'',html:r.html,foot:r.foot}; };
+V.flow=()=>{ const d=dossier(), as=d.step>=1&&d.acc!=='ok', st=!as&&needStart(d); const r=as?assignScr(d):st?startScr(d):F[d.step](d); return {title:d.cid?client(d.cid).nom:'Nouveau dossier',back:true,msg:d.cid||'',steps:d,stepLabel:as?'Attribution':st?'Trajet':'',html:r.html,foot:r.foot}; };
 
 /* ---------- Catalogue ---------- */
 const noImg=`<span class="pimg">${I.key}</span>`;
@@ -1150,7 +1159,7 @@ function initSig(){ const c=$('#present #sig')||$('#sig'); if(!c) return; sigDir
 function saveSig(url){ const d=dossier(); if(d.step===2){ d.sig1=url; d.sig1At=new Date(); } else { d.sig2=url; d.sig2At=new Date(); } toast('Signature enregistrée'); render(); }
 
 /* ---------- Actions ---------- */
-function newDossier(cid){ const c=cid&&client(cid); const d={id:'d'+(S.dossiers.length+1),cid:cid||null,zone:c?zoneOf(c.cp):'paris',soir:isSoir(),lines:[],devNo:null,devAt:null,sig1:null,avant:[],apres:[],notes:'',sig2:null,factNo:null,pay:null,att:{k:'',m:[]},sent:false,step:cid?1:0,urg:true,recu:false,obs:{motifs:[],trav:[],txt:''},ac:{on:true,mode:'pct',val:30,m:'Carte bancaire',paidAt:null,paid:0},tech:S.role==='tech'?'t1':null,acc:S.role==='tech'?'ok':null,refused:[]};
+function newDossier(cid){ const c=cid&&client(cid); const d={id:'d'+(S.dossiers.length+1),cid:cid||null,zone:c?zoneOf(c.cp):'paris',soir:isSoir(),lines:[],devNo:null,devAt:null,sig1:null,avant:[],apres:[],notes:'',sig2:null,factNo:null,pay:null,att:{k:'',m:[]},sent:false,step:cid?1:0,urg:true,recu:false,obs:{motifs:[],trav:[],txt:''},ac:{on:true,mode:'pct',val:30,m:'Carte bancaire',paidAt:null,paid:0},tech:S.role==='tech'?'t1':null,acc:S.role==='tech'?'ok':null,started:S.role==='tech'?new Date():null,refused:[]};
   S.dossiers.unshift(d); S.form={type:'part',siret:'',nom:'',tel:'',email:'',emails:[],etage:'',porte:'',bat:'',code:'',inter:'',adr:'',cp:'',ville:'',src:'Sur place'}; go('flow',{did:d.id}); }
 function addClient(f){ const c={type:'part',...f,id:'c'+(S.clients.length+1)}; c.email=[f.email,...(f.emails||[])].map(x=>(x||'').trim()).filter(Boolean).join(', '); delete c.emails; S.clients.unshift(c); return c; }
 function reprice(d){ d.lines.forEach(l=>{ if(l.kind==='presta') l.pu=prixP(PREST.find(p=>p.k===l.key),d.zone,d.soir); }); }
@@ -1277,6 +1286,10 @@ const A={
  docNo:v=>{ const [id,k]=v.split('|'); TECHS.find(t=>t.id===id).dos.docs[k]='no'; render(); toast('Document refusé : le serrurier doit le renvoyer'); },
  ctrSign:k=>sheet(`<b class="h2" style="font-size:20px">${DCTR.find(x=>x[0]===k)[1]}</b><div class="card"><div class="small muted">Le texte du contrat s’affichera ici en entier. Il est à fournir par Dylan, relu par son avocat ou son comptable.</div></div><label class="check"><input type="checkbox" id="ctr-ok"><span>J’ai lu ce document et je l’accepte</span></label><button class="btn" data-a="ctrOk" data-v="${k}">Signer</button><button class="btn ghost" data-a="closeSheet">Annuler</button><div class="note">La date et l’heure de la signature sont enregistrées.</div>`),
  ctrOk:k=>{ if(!$('#ctr-ok').checked) return toast('Coche la case pour confirmer que tu as lu le document'); TECHS[0].dos.ctr[k]=new Date(); sheet(''); render(); toast('Document signé (simulé)'); },
+ startGo:()=>sheet(`<b class="h2" style="font-size:20px">Ouvrir l’itinéraire avec</b><div class="list">${GPS.map(g=>`<button class="item" style="grid-template-columns:1fr auto" data-a="startGps" data-v="${g[0]}"><span><b>${g[1]}</b></span><span class="chev">${I.chev}</span></button>`).join('')}</div><button class="btn ghost" data-a="startGps" data-v="">Je suis déjà sur place</button><button class="btn ghost" data-a="closeSheet">Annuler</button>`),
+ startGps:k=>{ const d=dossier(), c=client(d.cid), g=GPS.find(x=>x[0]===k); d.started=new Date(); sheet('');
+   if(g){ const a=document.createElement('a'); a.href=g[2](encodeURIComponent([c.adr,c.cp,c.ville].filter(Boolean).join(' '))); a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+   render(true); toast(g?g[1]+' ouvert · bonne route':'Intervention démarrée'); },
  sendAll:()=>{ const d=dossier(); d.sent=true; logMail(d,[d.factNo?'Facture '+d.factNo:'',d.devNo?'devis '+d.devNo:'',d.att&&d.att.k?'attestation':''].filter(Boolean).join(', ').replace(/^./,x=>x.toUpperCase())||'Documents'); render(true); toast('Envoi simulé : rien n’a été envoyé'); },
  rvGo:n=>{ S.review=(S.review+ +n+CAT.length)%CAT.length; render(true); },
  rvOk:()=>{ const n=num($('#rv-prix').value), p=CAT[S.review]; if(n==null) return toast('Tapez le prix de vente HT, ou touchez « Passer »'); const a=$('#rv-achat')?num($('#rv-achat').value):S.valid[p.id]?.achat; S.valid[p.id]={des:$('#rv-des').value.trim()||p.designation,prix:n,photo:$('#rv-photo').checked}; if(a!=null) S.valid[p.id].achat=a; const ch=$('#rv-chrono')?$('#rv-chrono').value.trim():S.valid[p.id].chrono; if(ch) S.valid[p.id].chrono=ch; S.review=(S.review+1)%CAT.length; render(true); toast('Produit validé'); }

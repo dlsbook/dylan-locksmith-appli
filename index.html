@@ -704,7 +704,7 @@ function assignScr(d){ const c=client(d.cid), g=geo(c.cp);
    <div class="label">Du plus proche au plus loin</div><div class="list">${L.map(t=>{ const ref=d.refused.includes(t.id), ok=t.st==='on'&&!ref, best=ok&&first; if(ok) first=false;
      return `<div class="item"><span class="ic av ${ok?'':'off'}">${t.nom[0]}</span><span><b>${t.nom} ${exTag}</b><span class="m">${fkm(t.km)} · <i class="dot ${t.st==='on'?'':t.st}"></i>${ref?'A refusé':ST[t.st]}</span>${best?'<span class="chip" style="margin-top:4px">Le plus proche</span>':''}</span><button class="btn ${best?'':'ghost'} sm" style="width:auto" data-a="assign" data-v="${t.id}" ${ok?'':'disabled'}>Attribuer</button></div>`}).join('')}</div>
    <div class="note">Positions simulées. La position du client est estimée d’après son code postal ; la vraie appli utilisera l’adresse exacte et la position réelle des techniciens en ligne.</div>`,
-   foot:`<button class="btn dark" data-a="assign" data-v="dylan">Je fais cette intervention moi-même</button>`}; }
+   foot:`<button class="btn dark" data-a="assign" data-v="dylan">Je fais cette intervention moi-même</button>${!d.lines.length&&!d.devNo?'<button class="btn ghost" data-a="assignLater">Plus tard</button>':''}`}; }
 
 V.clients=()=>{ const q=S.q.toLowerCase(); const L=S.clients.filter(c=>!q||(c.nom+c.ville+c.tel+c.adr).toLowerCase().includes(q));
   return {title:'Clients',html:`<label class="search">${I.search}<input id="q" placeholder="Nom, ville, téléphone" value="${esc(S.q)}" data-f="q" aria-label="Chercher un client"></label>
@@ -1324,6 +1324,7 @@ const A={
  addPresta:k=>{ A.presta(k); A.addMenu(); },
  tvaRed:v=>{ const d=dossier(), on=v==='1'; if((d.tvaRed!==false)===on) return; d.tvaRed=on; d.lines.forEach(l=>{ if(on&&(l.tva??10)===20) l.tva=10; }); render(); toast(on?'TVA à 10 % sur ce devis':'TVA à 20 % sur ce devis'); },
  etatAdd:i=>{ const o=curObs(), x=ETATS[+i], cur=(o.etat||'').trim(); o.etat=cur.includes(x)?cur.replace(x,'').replace(/^[\s.]+|[\s.]+$/g,'').replace(/\.\s*\./g,'.').trim():(cur?cur.replace(/\.$/,'')+'. ':'')+x; render(); },
+ assignLater:()=>{ const d=dossier(), i=S.dossiers.indexOf(d); if(i>=0&&!d.lines.length&&!d.devNo) S.dossiers.splice(i,1); S.stack=S.stack.filter(x=>x.view!=='flow'||x.did!==d.id); back(); toast('Client gardé, sans intervention pour l’instant'); },
  sendAll:()=>{ const d=dossier(); d.sent=true; logMail(d,[d.factNo?'Facture '+d.factNo:'',d.devNo?'devis '+d.devNo:'',d.att&&d.att.k?'attestation':''].filter(Boolean).join(', ').replace(/^./,x=>x.toUpperCase())||'Documents'); render(true); toast('Envoi simulé : rien n’a été envoyé'); },
  rvGo:n=>{ S.review=(S.review+ +n+CAT.length)%CAT.length; render(true); },
  rvOk:()=>{ const n=num($('#rv-prix').value), p=CAT[S.review]; if(n==null) return toast('Tapez le prix de vente HT, ou touchez « Passer »'); const a=$('#rv-achat')?num($('#rv-achat').value):S.valid[p.id]?.achat; S.valid[p.id]={des:$('#rv-des').value.trim()||p.designation,prix:n,photo:$('#rv-photo').checked}; if(a!=null) S.valid[p.id].achat=a; const ch=$('#rv-chrono')?$('#rv-chrono').value.trim():S.valid[p.id].chrono; if(ch) S.valid[p.id].chrono=ch; S.review=(S.review+1)%CAT.length; render(true); toast('Produit validé'); }

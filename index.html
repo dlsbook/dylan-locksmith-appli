@@ -794,7 +794,7 @@ function accessLine(c){ const A=accAll(c);
 function accessCard(c){ const R=[['Bâtiment / escalier',c.bat],['Étage',c.etage],['Porte',c.porte],['Code d’entrée',c.code],['Interphone',c.inter]].filter(x=>x[1]);
   return `<div class="card"><div class="row between"><b>Accès chez le client</b><span class="chip off">${esc(c.tel)}</span></div><div class="small">${esc(c.adr)}, ${esc(c.cp)} ${esc(c.ville)}</div>${R.length?`<div class="psub" style="padding:0;font-size:14.5px">${R.map(x=>`<span class="muted">${x[0]}</span><span>${esc(x[1])}</span>`).join('')}</div>`:'<div class="note">Pas d’étage ni de code renseignés sur la fiche.</div>'}</div>`; }
 const TODO=t=>`<span class="todo">${t}</span>`;
-function phead(t,no){ return `<div class="ph"><div class="phtop"><img src="logo-main.png" alt="Dylan Locksmith"><div class="dt" style="${t.length>8?'font-size:19px':''}">${t}<small>${no||''}</small></div></div><div class="phbar"><span>Le réflexe de confiance</span><span>Artisan serrurier · Paris et Île-de-France</span></div><div class="phinfo">06 98 27 38 98 · contact@dylanlocksmith.fr · www.dylanlocksmith.fr<br>Adresse, SIRET, assurance : ${TODO('à compléter')}</div></div>`; }
+function phead(t,no){ return `<div class="ph"><div class="phtop"><img src="logo-main.png" alt="Dylan Locksmith"><div class="dt" style="${t.length>8?'font-size:19px':''}">${t}<small>${no||''}</small></div></div><div class="phbar"><span>Le réflexe de confiance</span><span>Artisan serrurier · Paris et Île-de-France</span></div><div class="phinfo">06 98 27 38 98 · contact@dylanlocksmith.fr · www.dylanlocksmith.fr<br>Dylan Locksmith est la marque de BATI PROSERVICE, SAS au capital de 1 000 €<br>10 rue du Lac, 94160 Saint-Mandé · SIRET 892 505 017 00020 · RCS Créteil<br>TVA FR07892505017 · Assurance RC Pro : ${TODO('à compléter')}</div></div>`; }
 const MODES=['Carte bancaire','Virement','Espèces','Cofidis Pay'];
 function acAmt(d){ const a=d.ac,t=total(d); if(!a||!a.on||!t) return 0; if(a.paidAt) return a.paid; const min=Math.ceil(t*30)/100, v=a.mode==='pct'?Math.round(t*a.val)/100:a.val; return Math.min(t,Math.max(min,v)); }
 const due=d=>total(d)-(d.ac&&d.ac.paidAt?d.ac.paid:0);
@@ -826,7 +826,7 @@ function paper(d,k){
     <div class="note">Le montant de la facture est exactement celui du devis signé.</div>`;
   const c=client(d.cid), L=obsLines(d.att.obs||d.obs);
   return `<div class="paper">${phead('Attestation',d.factNo?'liée à la facture '+esc(d.factNo):'')}<div class="pb"><div class="row between"><h3>Attestation d’intervention</h3>${exTag}</div>
-    <p>Je soussigné, Dylan Locksmith, artisan serrurier, atteste être intervenu le ${fdate(d.factAt||d.sig2At||today)} au ${esc(c.adr)}, ${esc(c.cp)} ${esc(c.ville)}, chez ${esc(c.nom)}.</p>
+    <p>Je soussigné, Dylan Lévy, président de la société BATI PROSERVICE (Dylan Locksmith), artisan serrurier, atteste être intervenu le ${fdate(d.factAt||d.sig2At||today)} au ${esc(c.adr)}, ${esc(c.cp)} ${esc(c.ville)}, chez ${esc(c.nom)}.</p>
     ${L.length?`<div><div class="label">Travaux effectués</div><ul style="margin:4px 0 0;padding-left:18px">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:`<p class="note">Aucune mention choisie pour l’instant.</p>`}
     ${d.factNo?`<p>Cette intervention a fait l’objet de la facture n° ${esc(d.factNo)} du ${fdate(d.factAt||today)}.</p>`:''}<p>Attestation remise au client pour servir et valoir ce que de droit.</p>
     <div class="kv"><div><div class="label">Fait le</div>${fdate(d.att.at||today)}</div><div><div class="label">Le serrurier</div><div style="height:40px;border-bottom:1.5px solid var(--navy)"></div></div></div></div></div>
@@ -1113,7 +1113,7 @@ V.more=()=>({title:'Plus',html:`<div class="label">Vue affichée</div><div class
    .filter(x=>S.role==='boss'||!['compta','review','vigil','wipe','mails'].includes(x[0]))
    .map(x=>`<button class="item" data-a="nav" data-v="${x[0]}"><span class="ic">${x[3]}</span><span><b>${x[1]}</b><span class="m">${x[2]}</span></span><span class="chev">${I.chev}</span></button>`).join('')}</div>`});
 V.atts=()=>({title:'Modèles d’attestations',back:true,html:`<div class="note">Textes proposés, à relire par Dylan. Ils se remplissent tout seuls avec le client, l’adresse et la date.</div>
-  ${ATT.map(a=>`<div class="card"><b>${a.t}</b><div class="small">« Je soussigné, Dylan Locksmith, artisan serrurier, atteste ${a.b} »</div></div>`).join('')}
+  ${ATT.map(a=>`<div class="card"><b>${a.t}</b><div class="small">« Je soussigné, Dylan Lévy, président de la société BATI PROSERVICE (Dylan Locksmith), artisan serrurier, atteste ${a.b} »</div></div>`).join('')}
   <div class="label">Mentions prêtes à cocher</div><div class="card"><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px" class="small">${MENTIONS.map(m=>`<li>${m}</li>`).join('')}</ul></div>`});
 V.tarifs=()=>({title:'Prix des prestations',back:true,html:`<div class="note">Relevés sur dylanlocksmith.fr/tarifs le 29/11/2026. Prix TTC, déplacement et main-d’œuvre compris. À confirmer par Dylan avant usage.</div>
   ${PREST.map(p=>`<div class="card"><b>${p.t} · ${p.s.toLowerCase()}</b><div class="tar">

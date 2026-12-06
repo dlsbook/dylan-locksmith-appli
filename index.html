@@ -684,14 +684,21 @@ function incomingCard(d){ const c=client(d.cid), k=km(geo(c.cp),TECHS[0]); retur
 const isClaq=l=>l.kind==='presta'&&String(l.key).startsWith('claq');
 const commOf=d=>r2(d.lines.reduce((s,l)=>s+(isClaq(l)?60*l.qty:lineHT(l)*.25),0));
 function techStats(w){ const now=new Date(), from=new Date(now); from.setHours(0,0,0,0); if(w) from.setDate(from.getDate()-((from.getDay()+6)%7)); else from.setDate(1);
-  const L=S.dossiers.filter(d=>d.tech==='t1'&&d.pay&&d.pay.at>=from); return {n:L.length,ca:r2(L.reduce((s,d)=>s+totalHT(d),0)),com:r2(L.reduce((s,d)=>s+commOf(d),0)),claq:L.reduce((s,d)=>s+d.lines.filter(isClaq).reduce((a,l)=>a+l.qty,0),0)}; }
-function techHome(){ const w=S.chMode==='w', st=techStats(w), rank=CH[S.chMode].rank;
+  const L=S.dossiers.filter(d=>d.tech==='t1'&&d.pay&&d.pay.at>=from), lab=w?['Lun','Mar','Mer','Jeu','Ven','Sam','Dim']:['Sem. 1','Sem. 2','Sem. 3','Sem. 4','Sem. 5'], B=lab.map(x=>[x,0]);
+  L.forEach(d=>{ const i=w?(d.pay.at.getDay()+6)%7:Math.min(4,Math.floor((d.pay.at.getDate()-1)/7)); B[i][1]=r2(B[i][1]+totalHT(d)); });
+  return {n:L.length,ca:r2(L.reduce((s,d)=>s+totalHT(d),0)),com:r2(L.reduce((s,d)=>s+commOf(d),0)),claq:L.reduce((s,d)=>s+d.lines.filter(isClaq).reduce((a,l)=>a+l.qty,0),0),B,cur:w?(now.getDay()+6)%7:Math.min(4,Math.floor((now.getDate()-1)/7))}; }
+/* Accueil du serrurier : même présentation qu'avant (anneau, classement, barres), mais sans objectif : chiffre d'affaires HT, commission, portes claquées et rang. */
+function techHome(){ const w=S.chMode==='w', st=techStats(w), rank=CH[S.chMode].rank, R=52, C=2*Math.PI*R, part=st.ca?Math.min(1,st.com/st.ca):0, max=Math.max(1,...st.B.map(x=>x[1])), sel=S.chSel[S.chMode]<st.B.length&&S.chSelSet?S.chSel[S.chMode]:st.cur;
   const mine=S.dossiers.filter(d=>d.tech==='t1'), inc=mine.filter(d=>d.acc==='pending'), run=mine.filter(d=>d.acc==='ok'&&!d.sent), d0=inc[0], c0=d0&&client(d0.cid), on=techOn();
-  const tile=(l,v,m)=>`<div class="card" style="gap:2px;padding:12px 13px"><span class="small muted">${l}</span><b style="font-size:23px;line-height:1.15">${v}</b>${m?`<span class="small muted">${m}</span>`:''}</div>`;
   return {title:'Bonjour Alex',sub:'Technicien · exemple',fit:true,html:`
   <button class="btn" data-a="newD">${I.plus} Nouveau devis</button>
-  <div class="seg" role="group" aria-label="Période"><button data-a="chMode" data-v="w" aria-pressed="${w}">Cette semaine</button><button data-a="chMode" data-v="m" aria-pressed="${!w}">Ce mois</button></div>
-  <div class="btns">${tile('Chiffre d’affaires HT',eur(st.ca),pl(st.n,'intervention')+' encaissée'+(st.n>1?'s':''))}${tile('Ma commission',eur(st.com),'25 % du HT · 60 € par porte claquée')}${tile('Portes claquées',String(st.claq),'ouverture'+(st.claq>1?'s':''))}${tile('Classement',rank+(rank===1?'er':'e')+' <span style="font-size:14px;font-weight:600">sur '+TECHS.length+'</span>','entre serruriers '+exTag)}</div>
+  <div class="chal"><div class="ring" role="img" aria-label="Chiffre d’affaires hors taxe : ${eur(st.ca)}, dont ${eur(st.com)} de commission"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${R}" fill="none" stroke="#140E33" stroke-width="9"/>${part?`<circle cx="60" cy="60" r="${R}" fill="none" stroke="#FFC533" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C*part} ${C}" transform="rotate(-90 60 60)"/>`:''}</svg><div><b>${eur(Math.round(st.ca))}</b><span>HT ${w?'cette semaine':'ce mois'}</span><span>${pl(st.n,'intervention')}</span></div></div>
+   <div class="chalr"><div class="row"><span class="rank"><span>${rank}<sup>${rank===1?'er':'e'}</sup></span></span><div class="grow"><b>au classement</b> ${exTag}<div class="small muted">sur ${TECHS.length} serruriers</div></div></div>
+    <div class="small">Ma commission : <b>${eur(st.com)}</b></div>
+    <div class="small">Portes claquées : <b>${st.claq}</b></div>
+    <div class="seg mini" role="group" aria-label="Période"><button data-a="chMode" data-v="w" aria-pressed="${w}">Semaine</button><button data-a="chMode" data-v="m" aria-pressed="${!w}">Mois</button></div></div></div>
+  <div><div class="bars sm" role="group" aria-label="Chiffre d’affaires hors taxe par ${w?'jour':'semaine'}">${st.B.map((x,i)=>`<button data-a="chSel" data-v="${i}" aria-pressed="${i===sel}" aria-label="${x[0]} : ${eur(x[1])}" title="${x[0]} : ${eur(x[1])}"><i style="height:${x[1]/max*100}%"></i></button>`).join('')}</div>
+   <div class="barlab" style="padding-top:4px">${st.B.map((x,i)=>`<span>${i===sel?'<b>'+eur(Math.round(x[1]))+'</b>':x[0]}</span>`).join('')}</div></div>
   ${!dosSum(TECHS[0]).full?`<button class="card warn" style="text-align:left;border:0" data-a="nav" data-v="soc"><b class="small">Dossier « Ma société » incomplet</b><span class="small">Tu ne peux pas passer « Dispo » tant qu’il manque un document ou une signature. Touche ici pour le compléter.</span></button>`:''}
   ${on&&d0?`<div class="incoming sm"><div class="row between"><div class="grow"><b>${esc(d0.motif||'Nouvelle intervention')}</b> ${exTag}<div class="small muted">${d0.motif?'Nouvelle intervention · ':''}${esc(c0.cp)} ${esc(c0.ville)} · ${fkm(km(geo(c0.cp),TECHS[0]))}${d0.rdv?' · '+rdvTxt(d0):''}</div></div></div><div class="btns"><button class="btn no" data-a="refuse" data-v="${d0.id}">Refuser</button><button class="btn ok" data-a="accept" data-v="${d0.id}">Accepter</button></div></div>`
     :run[0]?dosItem(run[0]):`<div class="note" style="text-align:center">${on?'Aucune intervention en attente.':'Hors ligne : tu ne reçois aucune intervention.'}</div>`}
@@ -1250,7 +1257,7 @@ const A={
  convertS:id=>{ sheet(''); A.convert(id); },
  cAtt:cid=>{ let d=cDos(cid)[0]; if(!d){ d={id:'d'+(S.dossiers.length+1),cid,zone:zoneOf(client(cid).cp),soir:isSoir(),lines:[],devNo:null,devAt:null,sig1:null,avant:[],apres:[],notes:'',sig2:null,factNo:null,pay:null,att:{k:'',m:[]},sent:false,step:1,urg:true,recu:true,obs:{motifs:[],trav:[],txt:''},ac:{on:true,mode:'pct',val:30,m:'Carte bancaire',paidAt:null,paid:0},tech:'dylan',acc:'ok',refused:[]}; S.dossiers.unshift(d); } if(!d.att.k) mkAtt(d); go('attc',{did:d.id}); },
  attSave:()=>{ const d=dossier(); back(); toast(d.att.k?'Attestation enregistrée dans le dossier':'Aucune attestation'); },
- chMode:v=>{ S.chMode=v; render(); }, chSel:v=>{ S.chSel[S.chMode]=+v; render(); },
+ chMode:v=>{ S.chMode=v; S.chSelSet=false; render(); }, chSel:v=>{ S.chSel[S.chMode]=+v; S.chSelSet=true; render(); },
  obsM:v=>{ const o=curObs(); o.motifs=o.motifs.includes(v)?o.motifs.filter(x=>x!==v):[...o.motifs,v]; render(); },
  obsT:v=>{ const o=curObs(), i=+v; o.trav=o.trav.includes(i)?o.trav.filter(x=>x!==i):[...o.trav,i].sort((a,b)=>a-b); render(); },
  sendDev:()=>{ const d=dossier(), c=client(d.cid); if(!c.email) return toast('Pas d’adresse e-mail sur la fiche du client'); if(!d.devNo) d.devNo='D-2026-'+String(++S.nDev).padStart(4,'0'); if(!d.sig1) d.devAt=new Date(); d.devSent=new Date(); logMail(d,'Devis '+d.devNo); render(); toast('Devis '+d.devNo+' envoyé à '+c.email+' (simulé)'); },

@@ -548,13 +548,18 @@ function miniMap(g){ const X=lon=>Math.max(8,Math.min(292,(lon-2.2)/(2.48-2.2)*3
 /* Travaux et motifs habituels en serrurerie : listes données par Dylan, à compléter avec lui. */
 const TRAVAUX=['Ouverture de porte claquée','Ouverture de porte fermée à clé','Remplacement de la serrure à l’identique, à la demande du client','Remplacement du cylindre à l’identique, à la demande du client','Ouverture avec perçage du cylindre','Extraction de la clé cassée','Remplacement de la serrure par un modèle plus sécurisé','Remplacement du cylindre par un modèle plus sécurisé','Réparation ou déblocage de la serrure','Mise en sécurité provisoire de la porte','Pose d’un verrou supplémentaire','Remise en état de la porte ou du bâti','Pose de cornières anti-pince ou blindage','Reproduction de clés'];
 const MOTIFS=[['camb','Suite à un cambriolage','suite à un cambriolage','s'],['effr','Suite à une tentative d’effraction','suite à une tentative d’effraction','s'],['perte','Suite à une perte de clés','suite à une perte de clés','s'],['vol','Suite à un vol de clés','suite à un vol de clés','s'],['vet','Mécanisme vétuste','mécanisme vétuste','c'],['casse','Clé cassée dans la serrure','clé cassée dans la serrure','c'],['bloq','Serrure bloquée ou défectueuse','serrure bloquée ou défectueuse','c'],['secours','Suite à une ouverture par les secours','suite à une ouverture par les secours','s'],['occ','Suite à un changement d’occupant','suite à un changement d’occupant','s'],['secu','Renfort de sécurité demandé par le client','renfort de sécurité demandé par le client','c']];
-function obsLines(o){ const L=o.trav.map(i=>TRAVAUX[i]+'.'), M=o.motifs.map(k=>MOTIFS.find(m=>m[0]===k)), a=M.filter(m=>m[3]==='s').map(m=>m[2]), b=M.filter(m=>m[3]!=='s').map(m=>m[2]);
+/* État des lieux : ce que le serrurier constate en arrivant, avant de toucher à quoi que ce soit. Différent des travaux (ce qu'il va faire). */
+const ETATS=['Porte et serrure en bon état apparent','Porte déjà abîmée avant l’intervention','Traces d’effraction visibles','Serrure hors d’usage','Clé cassée dans le cylindre'];
+function obsLines(o){ const L=[...(o.etat&&o.etat.trim()?['État des lieux à l’arrivée : '+o.etat.trim()]:[]),...o.trav.map(i=>TRAVAUX[i]+'.')], M=o.motifs.map(k=>MOTIFS.find(m=>m[0]===k)), a=M.filter(m=>m[3]==='s').map(m=>m[2]), b=M.filter(m=>m[3]!=='s').map(m=>m[2]);
   if(a.length) L.push('Intervention '+a.join(', ')+'.'); if(b.length) L.push('Constat : '+b.join(', ')+'.'); if(o.txt.trim()) L.push(o.txt.trim()); return L; }
 const curObs=()=>S.view==='attc'?dossier().att.obs:dossier().obs;
-const mkAtt=d=>{ d.att.k='simple'; d.att.at=new Date(); d.att.obs={motifs:[...d.obs.motifs],trav:[...d.obs.trav],txt:d.obs.txt}; };
+const mkAtt=d=>{ d.att.k='simple'; d.att.at=new Date(); d.att.obs={motifs:[...d.obs.motifs],trav:[...d.obs.trav],txt:d.obs.txt,etat:d.obs.etat||''}; };
 function obsBlock(o,title){ const L=obsLines(o);
   const dd=(k,lab,items,sel,act)=>`<details class="dd" data-dd="${k}" ${S.dd[k]?'open':''}><summary><span>${lab}</span><span class="row"><span class="chip ${sel.length?'':'off'}">${sel.length?sel.length+' choisi'+(sel.length>1?'s':''):'Choisir'}</span><span class="chev">${I.chev}</span></span></summary>${items.map(([v,x])=>`<button class="ddrow" data-a="${act}" data-v="${v}" aria-pressed="${sel.includes(v)}"><span class="ck">${I.ok}</span><span>${x}</span></button>`).join('')}</details>`;
-  return `<div class="col"><b style="font-size:15px">${title}</b>${dd('t','Travaux',TRAVAUX.map((x,i)=>[i,x]),o.trav,'obsT')}${dd('m','Motifs',MOTIFS.map(m=>[m[0],m[1]]),o.motifs,'obsM')}
+  return `<div class="col"><b style="font-size:15px">État des lieux à l’arrivée</b><div class="small muted">Ce que tu constates en arrivant, avant de commencer. Les travaux, eux, se choisissent juste en dessous.</div>
+   <div class="chips">${ETATS.map((x,i)=>`<button data-a="etatAdd" data-v="${i}" aria-pressed="${(o.etat||'').includes(x)}">${x}</button>`).join('')}</div>
+   <label class="field"><span>Précision sur l’état des lieux (facultatif)</span><textarea class="in" id="obs-etat" data-f="d.etat" style="min-height:56px" placeholder="Exemple : rayures sur la porte côté palier, poignée intérieure cassée">${esc(o.etat||'')}</textarea></label>
+   <b style="font-size:15px">${title}</b>${dd('t','Travaux',TRAVAUX.map((x,i)=>[i,x]),o.trav,'obsT')}${dd('m','Motifs',MOTIFS.map(m=>[m[0],m[1]]),o.motifs,'obsM')}
    ${L.length?`<div class="obsprev">${L.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
    <label class="field"><span>Autre précision (facultatif)</span><textarea class="in" id="obs-txt" data-f="d.obs" style="min-height:56px" placeholder="Exemple : porte palière bois, serrure 3 points en applique">${esc(o.txt)}</textarea></label></div>`; }
 const obsRead=d=>{ const L=obsLines(d.obs); return L.length?`<div class="card"><b>Observations et travaux</b><div class="obsprev">${L.map(x=>`<span>${esc(x)}</span>`).join('')}</div></div>`:''; };
@@ -631,6 +636,10 @@ const dossier=()=>S.dossiers.find(d=>d.id===S.did);
 /* Une ligne est soit au tarif TTC du site (prestations d'ouverture), soit saisie en prix HT avec son taux de TVA et sa remise, comme dans l'appli actuelle de Dylan. */
 const r2=n=>Math.round((n+Number.EPSILON)*100)/100;
 const noPrice=l=>l.ht==null&&l.pu==null;
+/* Question TVA : logement d'habitation achevé depuis plus de 2 ans → 10 %, sinon 20 %. Le prix des ouvertures de porte du site reste le même en TTC. */
+const tvaRate=d=>d.tvaRed===false?20:10;
+function tvaSync(d){ if(d.sig1||d.tvaRed!==false) return; d.lines.forEach(l=>{ if((l.tva??10)===10) l.tva=20; }); }
+const tvaNote=d=>d.lines.some(l=>(l.tva??10)===10)?'TVA à 10 % : travaux dans un logement d’habitation achevé depuis plus de 2 ans, selon la déclaration du client.':'';
 const lineHT=l=>l.ht!=null?r2(l.ht*l.qty*(1-(l.rem||0)/100)):l.pu==null?0:r2(l.pu*l.qty/(1+(l.tva??10)/100));
 const lineTTC=l=>l.ht!=null?r2(lineHT(l)*(1+l.tva/100)):l.pu==null?0:r2(l.pu*l.qty);
 const total=d=>r2(d.lines.reduce((s,l)=>s+lineTTC(l),0));
@@ -778,7 +787,7 @@ function acBlock(d){ const a=d.ac, t=total(d), amt=acAmt(d);
 function plines(d){ return `<div class="ptab"><div class="tr th"><span>Désignation</span><span>Qté</span><span>Total HT</span></div>
   ${d.lines.map(l=>`<div class="tr"><span>${l.photo?`<img src="${esc(l.photo)}" alt="" style="width:84px;height:84px;object-fit:contain;border:1px solid var(--line);border-radius:10px;float:right;margin:0 0 6px 8px;background:#fff" onerror="this.remove()">`:''}<b>${esc(first(l.label))}</b>${l.label.includes('\n')?`<span style="white-space:pre-line;display:block">${esc(l.label.split('\n').slice(1).join('\n'))}</span>`:''}${l.ht!=null?`<br><span class="muted">${eur(l.ht)} HT l’unité · TVA ${pct(l.tva)}${l.rem?' · remise '+pct(l.rem):''}</span>`:`${l.detail?`<br><span class="muted">${esc(l.detail)}</span>`:''}<br><span class="muted">TVA ${pct(l.tva??10)}</span>`}</span><span>${l.qty}</span><span>${noPrice(l)?TODO('à saisir'):eur(lineHT(l))}</span></div>`).join('')}</div>
   <div class="psub"><span>Total HT</span><span>${eur(totalHT(d))}</span>${tvaBy(d).map(([r,v])=>`<span>TVA ${pct(r)}</span><span>${eur(v)}</span>`).join('')}</div>
-  <div class="ptab"><div class="tr tt"><span>Total à payer TTC</span><span>${eur(total(d))}</span></div></div>`; }
+  <div class="ptab"><div class="tr tt"><span>Total à payer TTC</span><span>${eur(total(d))}</span></div></div>${tvaNote(d)?`<div class="small muted" style="padding-top:6px">${tvaNote(d)}</div>`:''}`; }
 function pclient(d){ const c=client(d.cid)||S.form||{}; return `<div class="kv"><div><div class="label">Client</div><b>${esc(c.nom)}</b>${c.type==='soc'?'<br>Société'+(c.siret?' · SIRET '+esc(c.siret):''):''}<br>${esc(c.tel||'')}<br>${esc(c.email||'')}</div><div><div class="label">Lieu d’intervention</div>${esc(c.adr)}<br>${esc(c.cp)} ${esc(c.ville)}${accBits(c).length?'<br>'+esc(accBits(c).join(' · ')):''}</div></div>`; }
 function paper(d,k){
   if(k==='devis') return `<div class="paper">${phead('Devis',esc(d.devNo||'numéro à la signature'))}<div class="pb"><div>${exTag}</div>
@@ -961,11 +970,13 @@ F[0]=d=>{ if(d.cid){ const c=client(d.cid); return {html:`<div class="h2">Le cli
    <div class="label">${S.role==='tech'?'Ou un de tes clients':'Ou un client déjà enregistré'}</div><div class="list">${myClients().map(c=>`<button class="item" data-a="pickC" data-v="${c.id}"><span class="ic av">${esc(c.nom.replace(/^(M\.|Mme) /,'')[0])}</span><span><b>${esc(c.nom)} ${exTag}</b><span class="m">${esc(c.cp)} ${esc(c.ville)}</span></span><span class="chev">${I.chev}</span></button>`).join('')}</div>`,
    foot:flowFoot(d,'Enregistrer et passer au devis')}; };
 
-F[1]=d=>{ const has=k=>d.lines.some(l=>l.key===k);
+F[1]=d=>{ tvaSync(d); const has=k=>d.lines.some(l=>l.key===k);
   if(d.sig1) return {html:`<div class="h2">Devis signé</div><div class="card"><div><span class="chip">${I.ok} Signé le ${fdate(d.sig1At)} à ${ftime(d.sig1At)}</span></div><div class="note">Les lignes et les prix sont figés. Tu peux encore régler l’acompte : la signature du client reste en place.</div></div>
    <div class="list">${d.lines.map(l=>`<div class="line"><div><b>${esc(first(l.label))}</b>${lineMeta(l)?`<span class="m">${esc(lineMeta(l))}</span>`:''}</div><span class="num">${eur(lineTTC(l))}</span></div>`).join('')}</div>
    <div class="total"><div>Total TTC<small>devis ${esc(d.devNo)}</small></div><strong>${eur(total(d))}</strong></div>${obsRead(d)}${acBlock(d)}
    ${d.factNo?'':'<button class="link" data-a="unlock">Modifier les lignes (le client devra signer à nouveau)</button>'}`,foot:flowFoot(d,'Continuer')};
+  /* Demande de Dylan (6 décembre 2026) : le technicien doit prendre une photo avant intervention avant de pouvoir faire son devis. */
+  if(S.role==='tech'&&!d.avant.length) return {html:`<div class="h2">Photo avant intervention</div><div class="card warn"><b class="small">Obligatoire avant de faire le devis</b><div class="small">Prends une photo de la porte et de la serrure telles que tu les trouves en arrivant. Elle est gardée dans le dossier et te protège en cas de contestation.</div></div>${photoBlock(d,'avant','Avant intervention')}`,foot:'<button class="btn" disabled>Ajoute une photo pour faire le devis</button>'};
   const ok=d.lines.length&&!missing(d), c=client(d.cid), zl=d.zone?ZONES.find(z=>z.k===d.zone).t+(d.zone==='paris'?(d.soir?' · soir, nuit, week-end':' · semaine 9h30–17h30'):''):'';
   return {html:`${S.role==='tech'?accessLine(c):''}
    ${d.zone?`<div class="row between small"><span class="muted">Tarif du site (${esc(c.cp)})</span><b>${zl}</b></div>`
@@ -976,6 +987,7 @@ F[1]=d=>{ const has=k=>d.lines.some(l=>l.key===k);
    ${hints(d)}
    ${obsBlock(d.obs,'Observations et travaux')}
    ${acBlock(d)}
+   <div class="card"><b class="small">Logement d’habitation achevé depuis plus de 2 ans ?</b><div class="seg" role="group" aria-label="TVA réduite"><button data-a="tvaRed" data-v="1" aria-pressed="${d.tvaRed!==false}">Oui · TVA 10 %</button><button data-a="tvaRed" data-v="0" aria-pressed="${d.tvaRed===false}">Non · TVA 20 %</button></div><div class="small muted">Réponds « Non » pour un logement neuf, un bureau, un commerce ou un local professionnel.</div></div>
    <div class="total"><div>Total TTC<small>HT ${eur(totalHT(d))} · TVA ${eur(r2(total(d)-totalHT(d)))}</small></div><strong>${eur(total(d))}</strong></div>
    <label class="check" style="padding:0"><input type="checkbox" id="urg" data-c="urg" ${d.urg?'checked':''}><span>Intervention urgente demandée par le client</span></label>
    <button class="link" data-a="saveModel">Enregistrer ce devis comme modèle</button>`,
@@ -1313,6 +1325,8 @@ const A={
     <div class="label">Pièces et fournitures</div><div class="list">${row('pickModel',I.doc,'Pièces et modèles','Serrures, cylindres, poignées, avec pose et déplacement')}${row('pickProd',I.box,'Catalogue complet','Choisir une référence pièce par pièce')}${canEdit()?row('freeLine',I.pen,'Ligne libre','Écrire une ligne et son prix'):''}</div>
     <button class="btn ghost" data-a="closeSheet">Fermer</button>`); },
  addPresta:k=>{ A.presta(k); A.addMenu(); },
+ tvaRed:v=>{ const d=dossier(), on=v==='1'; if((d.tvaRed!==false)===on) return; d.tvaRed=on; d.lines.forEach(l=>{ if(on&&(l.tva??10)===20) l.tva=10; }); render(); toast(on?'TVA à 10 % sur ce devis':'TVA à 20 % sur ce devis'); },
+ etatAdd:i=>{ const o=curObs(), x=ETATS[+i], cur=(o.etat||'').trim(); o.etat=cur.includes(x)?cur.replace(x,'').replace(/^[\s.]+|[\s.]+$/g,'').replace(/\.\s*\./g,'.').trim():(cur?cur.replace(/\.$/,'')+'. ':'')+x; render(); },
  sendAll:()=>{ const d=dossier(); d.sent=true; logMail(d,[d.factNo?'Facture '+d.factNo:'',d.devNo?'devis '+d.devNo:'',d.att&&d.att.k?'attestation':''].filter(Boolean).join(', ').replace(/^./,x=>x.toUpperCase())||'Documents'); render(true); toast('Envoi simulé : rien n’a été envoyé'); },
  rvGo:n=>{ S.review=(S.review+ +n+CAT.length)%CAT.length; render(true); },
  rvOk:()=>{ const n=num($('#rv-prix').value), p=CAT[S.review]; if(n==null) return toast('Tapez le prix de vente HT, ou touchez « Passer »'); const a=$('#rv-achat')?num($('#rv-achat').value):S.valid[p.id]?.achat; S.valid[p.id]={des:$('#rv-des').value.trim()||p.designation,prix:n,photo:$('#rv-photo').checked}; if(a!=null) S.valid[p.id].achat=a; const ch=$('#rv-chrono')?$('#rv-chrono').value.trim():S.valid[p.id].chrono; if(ch) S.valid[p.id].chrono=ch; S.review=(S.review+1)%CAT.length; render(true); toast('Produit validé'); }
@@ -1320,7 +1334,7 @@ const A={
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(!b||b.disabled) return; const a=b.dataset.a; if(a==='closeSheet'&&e.target!==b) return; A[a]&&A[a](b.dataset.v,e); });
 document.addEventListener('input',e=>{ const t=e.target, f=t.dataset.f; if(!f) return; if(typeof saveSoon==='function') saveSoon();
   if(f==='q'){ S.q=t.value; const r=$('#res'); if(S.view==='cat') r.innerHTML=gammeCards(); else if(S.view==='home') r.innerHTML=homeClients(fltC()); else { const q=S.q.toLowerCase(); r.innerHTML=clientList(S.clients.filter(c=>!q||(c.nom+c.ville+c.tel+c.adr).toLowerCase().includes(q))); } }
-  else if(f==='d.obs') curObs().txt=t.value; else if(f==='pk') $('#pk-res').innerHTML=pkList(t.value);
+  else if(f==='d.obs') curObs().txt=t.value; else if(f==='d.etat') curObs().etat=t.value; else if(f==='pk') $('#pk-res').innerHTML=pkList(t.value);
   else if(f.startsWith('form.emails.')) S.form.emails[+f.slice(12)]=t.value;
   else if(f==='form.siret') S.form.siret=t.value; else if(f.startsWith('form.')) S.form[f.slice(5)]=t.value; else if(f==='d.notes') dossier().notes=t.value; });
 document.addEventListener('change',e=>{ const t=e.target, d=(S.view==='flow'||S.view==='attc')&&dossier();

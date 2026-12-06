@@ -810,16 +810,16 @@ function paper(d,k){
 /* ---------- Parcours d'un dossier ---------- */
 /* Essai demandé par Dylan (6 décembre 2026) : pour le technicien, le dossier est rangé en onglets (Informations, Notes, Devis, Paiements, Factures) au lieu de la barre des 7 étapes. Les onglets mènent aux mêmes écrans. */
 const FTABS=[['info','Infos'],['notes','Notes'],['devis','Devis'],['pay','Paiements'],['fact','Factures']];
-const ftabsOn=d=>S.role==='tech'&&S.tabsMode!==false&&!!d.cid;
+const ftabsOn=d=>S.tabsMode!==false&&!!d.cid;
 const ftabCur=d=>S.ftab==='info'?'info':S.ftab?S.ftab.slice(5):d.step<=2?'devis':d.step===3?'notes':d.step===5?'pay':'fact';
-const ftabStep=(d,k)=>({devis:d.sig1?2:1,notes:3,fact:d.sent?7:4,pay:5})[k];
+const ftabStep=(d,k)=>({devis:d.sig1?2:1,notes:3,fact:4,pay:5})[k];
 function ftabsBar(d){ const cur=ftabCur(d); return `<div class="steps" style="padding-top:8px;padding-bottom:8px"><div class="seg" role="group" aria-label="Parties du dossier">${FTABS.map(t=>`<button style="font-size:12.5px;padding-left:2px;padding-right:2px;min-width:0" data-a="ftab" data-v="${t[0]}" aria-pressed="${cur===t[0]}">${t[1]}</button>`).join('')}</div></div>`; }
 function infoTab(d){ const c=client(d.cid), [s,k]=statut(d), ms=maxStep(d), nx=ms===6?7:ms;
   return {html:`<div class="card hl"><div class="row between"><b class="h2" style="font-size:21px">${esc(d.lines[0]?d.lines[0].label.split('\n')[0]:'Devis à préparer')}</b><span class="chip ${k}" style="flex:none">${s}</span></div>
     <div><b>${esc(c.nom)}</b> ${exTag}</div><div class="small">${esc(c.adr)}, ${esc(c.cp)} ${esc(c.ville)}</div><div class="small muted">${esc(c.tel||'')}${d.started?' · démarrée le '+fdate(d.started)+' à '+ftime(d.started):''}</div>
     <div class="btns" style="grid-template-columns:repeat(3,1fr)"><button class="btn dark sm" data-a="startGo">Itinéraire</button>${c.tel?`<a class="btn ghost sm" style="text-decoration:none" href="tel:${esc(String(c.tel).replace(/[^+\d]/g,''))}">Appeler</a>`:''}<button class="btn ghost sm" data-a="msg" data-v="${c.id}">Message</button></div></div>
    ${accessCard(c)}
-   <div class="card"><div class="psub" style="padding:0;font-size:14.5px"><span>Devis</span><span>${d.lines.length?eur(total(d))+(d.sig1?' · signé':d.devNo?' · à signer':''):'à préparer'}</span><span>Facture</span><span>${d.factNo?esc(d.factNo):'pas encore'}</span><span>Paiement</span><span>${d.pay?'encaissé':d.factNo?'à encaisser':'—'}</span></div></div>`,
+   <div class="card"><div class="psub" style="padding:0;font-size:14.5px"><span>Devis</span><span>${d.lines.length?eur(total(d))+(d.sig1?' · signé':d.devNo?' · à signer':''):'à préparer'}</span><span>Facture</span><span>${d.factNo?esc(d.factNo):'pas encore'}</span><span>Paiement</span><span>${d.pay?'encaissé':d.factNo?'à encaisser':'—'}</span>${S.role==='boss'?`<span>Serrurier</span><span>${d.tech==='dylan'?'Toi':d.tech?esc(tech(d.tech).nom):'à attribuer'}</span>`:''}</div>${d.factNo?`<button class="btn ghost sm" data-a="genAtt">${I.shield} Attestation</button>`:''}</div>`,
    foot:`<button class="btn" data-a="ftabNext">${d.sent?'Voir le dossier terminé':'Continuer : '+STEPS[nx]}</button>`}; }
 function lockTab(d,k){ const t={notes:['Notes et photos','Les notes et les photos de l’intervention s’ouvrent une fois le devis signé par le client.'],fact:['Factures','La facture se crée après l’intervention, à partir du devis signé.'],pay:['Paiements','Le paiement s’ouvre une fois la facture créée.'],devis:['Devis','Choisis d’abord le client.']}[k];
   return {html:`<div class="h2">${t[0]}</div><div class="card"><div class="small muted">${t[1]}</div></div>`,foot:`<button class="btn" data-a="ftabNext">Continuer : ${STEPS[maxStep(d)===6?7:maxStep(d)]}</button>`}; }
@@ -973,7 +973,7 @@ F[1]=d=>{ tvaSync(d); const has=k=>d.lines.some(l=>l.key===k);
    <div class="total"><div>Total TTC<small>devis ${esc(d.devNo)}</small></div><strong>${eur(total(d))}</strong></div>${obsRead(d)}${acBlock(d)}
    ${d.factNo?'':'<button class="link" data-a="unlock">Modifier les lignes (le client devra signer à nouveau)</button>'}`,foot:flowFoot(d,'Continuer')};
   /* Demande de Dylan (6 décembre 2026) : le technicien doit prendre une photo avant intervention avant de pouvoir faire son devis. */
-  if(S.role==='tech'&&!d.avant.length) return {html:`<div class="h2">Photo avant intervention</div><div class="card warn"><b class="small">Obligatoire avant de faire le devis</b><div class="small">Prends une photo de la porte et de la serrure telles que tu les trouves en arrivant. Elle est gardée dans le dossier et te protège en cas de contestation.</div></div>${photoBlock(d,'avant','Avant intervention')}`,foot:'<button class="btn" disabled>Ajoute une photo pour faire le devis</button>'};
+  if(!d.avant.length) return {html:`<div class="h2">Photo avant intervention</div><div class="card warn"><b class="small">Obligatoire avant de faire le devis</b><div class="small">Prends une photo de la porte et de la serrure telles que tu les trouves en arrivant. Elle est gardée dans le dossier et protège en cas de contestation.</div></div>${photoBlock(d,'avant','Avant intervention')}`,foot:'<button class="btn" disabled>Ajoute une photo pour faire le devis</button>'};
   const ok=d.lines.length&&!missing(d), c=client(d.cid), zl=d.zone?ZONES.find(z=>z.k===d.zone).t+(d.zone==='paris'?(d.soir?' · soir, nuit, week-end':' · semaine 9h30–17h30'):''):'';
   return {html:`${S.role==='tech'?accessLine(c):''}
    ${d.zone?`<div class="row between small"><span class="muted">Tarif du site (${esc(c.cp)})</span><b>${zl}</b></div>`
@@ -1251,7 +1251,7 @@ const A={
  refuse:id=>{ const d=S.dossiers.find(x=>x.id===id); d.refused.push(d.tech); d.tech=null; d.acc=null; if(S.role==='tech'){ if(S.view==='flow') back(); else render(); toast('Intervention refusée : Dylan est prévenu (simulé)'); } else { render(true); toast('Refusée : choisis un autre technicien'); } }, tabHome:()=>tab('home'), nav:v=>go(v), closeSheet:(v,e)=>{ if(e.target.matches('.sheetbg,[data-a="closeSheet"]')) sheet(''); },
  newD:()=>newDossier(), newDFor:v=>newDossier(v),
  reqD:i=>{ const r=S.reqs.splice(i,1)[0]; const c=addClient(r.c); newDossier(c.id); toast('Fiche client créée (exemple)'); },
- openD:v=>{ S.ftab=S.role==='tech'?'info':null; go('flow',{did:v}); }, openC:v=>go('client',{cidV:v}), openDoc:v=>go('doc',{docK:v.split('|')}), docTab:v=>{S.docTab=v; render()},
+ openD:v=>{ S.ftab='info'; go('flow',{did:v}); }, openC:v=>go('client',{cidV:v}), openDoc:v=>go('doc',{docK:v.split('|')}), docTab:v=>{S.docTab=v; render()},
  fillEx:()=>{ Object.assign(S.form,{nom:'M. Robert',tel:'06 00 00 00 06',email:'robert@exemple.fr',adr:'14 rue de la Maquette',cp:'75012',ville:'Paris',etage:'3',porte:'gauche',bat:'B',code:'12A45',inter:'Robert'}); render(); },
  src:v=>{S.form.src=v; render()}, pickC:v=>{ const d=dossier(); d.cid=v; d.zone=zoneOf(client(v).cp); render(true); }, chgClient:()=>{ const d=dossier(); if(d.devNo) return toast('Le devis est déjà émis pour ce client'); d.cid=null; render(true); },
  zone:v=>{ const d=dossier(); d.zone=v; reprice(d); render(); }, soir:v=>{ const d=dossier(); d.soir=v==='1'; reprice(d); render(); },

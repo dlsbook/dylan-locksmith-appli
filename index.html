@@ -984,7 +984,7 @@ F[1]=d=>{ tvaSync(d); const has=k=>d.lines.some(l=>l.key===k);
    ${hints(d)}
    ${obsBlock(d.obs,'Observations et travaux')}
    ${acBlock(d)}
-   <div class="card"><b class="small">Logement d’habitation achevé depuis plus de 2 ans ?</b><div class="seg" role="group" aria-label="TVA réduite"><button data-a="tvaRed" data-v="1" aria-pressed="${d.tvaRed!==false}">Oui · TVA 10 %</button><button data-a="tvaRed" data-v="0" aria-pressed="${d.tvaRed===false}">Non · TVA 20 %</button></div><div class="small muted">Réponds « Non » pour un logement neuf, un bureau, un commerce ou un local professionnel.</div></div>
+   <div class="row between" style="gap:10px"><span class="small"><b>Logement de plus de 2 ans ?</b></span><div class="seg" role="group" aria-label="TVA réduite" style="flex:none;width:190px"><button data-a="tvaRed" data-v="1" aria-pressed="${d.tvaRed!==false}">Oui · 10 %</button><button data-a="tvaRed" data-v="0" aria-pressed="${d.tvaRed===false}">Non · 20 %</button></div></div>
    <div class="total"><div>Total TTC<small>HT ${eur(totalHT(d))} · TVA ${eur(r2(total(d)-totalHT(d)))}</small></div><strong>${eur(total(d))}</strong></div>
    <label class="check" style="padding:0"><input type="checkbox" id="urg" data-c="urg" ${d.urg?'checked':''}><span>Intervention urgente demandée par le client</span></label>
    <button class="link" data-a="saveModel">Enregistrer ce devis comme modèle</button>`,

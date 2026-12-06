@@ -1041,7 +1041,7 @@ F[7]=d=>{ const c=client(d.cid); const docs=[['Devis signé '+d.devNo,1],['Factu
     <div class="note">Simulation : aucun message ne part. L’envoi par WhatsApp demandera un compte WhatsApp Business (à vérifier avant de le promettre).</div>`,
    foot:d.sent?`<button class="btn dark" data-a="tabHome">Retour à l’accueil</button>`:`<button class="btn" data-a="sendAll">${I.send} Envoyer au client (simulé)</button>`}; };
 
-V.flow=()=>{ const d=dossier(), as=d.step>=1&&d.acc!=='ok', st=!as&&needStart(d); const tb=!as&&!st&&ftabsOn(d), r=as?assignScr(d):st?startScr(d):tb&&S.ftab==='info'?infoTab(d):tb&&S.ftab?lockTab(d,S.ftab.slice(5)):F[d.step](d); return {title:d.cid?client(d.cid).nom:'Nouveau dossier',back:true,msg:d.cid||'',steps:d,tabs:tb,stepLabel:as?'Attribution':st?'Trajet':'',html:r.html,foot:r.foot}; };
+V.flow=()=>{ const d=dossier(), as=d.step>=1&&d.acc!=='ok', st=!as&&needStart(d); const tb=!as&&!st&&ftabsOn(d), r=as?assignScr(d):st?startScr(d):tb&&S.ftab==='info'?infoTab(d):tb&&S.ftab?lockTab(d,S.ftab.slice(5)):F[d.step](d); return {title:d.cid?client(d.cid).nom:'Nouveau dossier',back:true,msg:d.cid||'',steps:tb||S.tabsMode===false?d:null,tabs:tb,stepLabel:as?'Attribution':st?'Trajet':'',html:r.html,foot:r.foot}; };
 
 /* ---------- Catalogue ---------- */
 const noImg=`<span class="pimg">${I.key}</span>`;

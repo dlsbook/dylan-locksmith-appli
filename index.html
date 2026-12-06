@@ -634,8 +634,10 @@ const dossier=()=>S.dossiers.find(d=>d.id===S.did);
 const r2=n=>Math.round((n+Number.EPSILON)*100)/100;
 const noPrice=l=>l.ht==null&&l.pu==null;
 /* Question TVA : logement d'habitation achevé depuis plus de 2 ans → 10 %, sinon 20 %. Le prix des ouvertures de porte du site reste le même en TTC. */
-const tvaRate=d=>d.tvaRed===false?20:10;
-function tvaSync(d){ if(d.sig1||d.tvaRed!==false) return; d.lines.forEach(l=>{ if((l.tva??10)===10) l.tva=20; }); }
+/* Réglage automatique (Dylan, 6 décembre 2026) : particulier → 10 %, société → 20 %, tant que personne n'a touché le bouton. */
+const tvaRedOn=d=>d.tvaRed!=null?d.tvaRed:(client(d.cid)||{}).type!=='soc';
+const tvaRate=d=>tvaRedOn(d)?10:20;
+function tvaSync(d){ if(d.sig1||tvaRedOn(d)) return; d.lines.forEach(l=>{ if((l.tva??10)===10) l.tva=20; }); }
 const tvaNote=d=>d.lines.some(l=>(l.tva??10)===10)?'TVA à 10 % : travaux dans un logement d’habitation achevé depuis plus de 2 ans, selon la déclaration du client.':'';
 const lineHT=l=>l.ht!=null?r2(l.ht*l.qty*(1-(l.rem||0)/100)):l.pu==null?0:r2(l.pu*l.qty/(1+(l.tva??10)/100));
 const lineTTC=l=>l.ht!=null?r2(lineHT(l)*(1+l.tva/100)):l.pu==null?0:r2(l.pu*l.qty);
@@ -984,7 +986,7 @@ F[1]=d=>{ tvaSync(d); const has=k=>d.lines.some(l=>l.key===k);
    ${hints(d)}
    ${obsBlock(d.obs,'Observations et travaux')}
    ${acBlock(d)}
-   <div class="row between" style="gap:10px"><span class="small"><b>Logement de plus de 2 ans ?</b></span><div class="seg" role="group" aria-label="TVA réduite" style="flex:none;width:190px"><button data-a="tvaRed" data-v="1" aria-pressed="${d.tvaRed!==false}">Oui · 10 %</button><button data-a="tvaRed" data-v="0" aria-pressed="${d.tvaRed===false}">Non · 20 %</button></div></div>
+   <div class="row between" style="gap:10px"><span class="small"><b>Logement de plus de 2 ans ?</b></span><div class="seg" role="group" aria-label="TVA réduite" style="flex:none;width:190px"><button data-a="tvaRed" data-v="1" aria-pressed="${tvaRedOn(d)}">Oui · 10 %</button><button data-a="tvaRed" data-v="0" aria-pressed="${!tvaRedOn(d)}">Non · 20 %</button></div></div>
    <div class="total"><div>Total TTC<small>HT ${eur(totalHT(d))} · TVA ${eur(r2(total(d)-totalHT(d)))}</small></div><strong>${eur(total(d))}</strong></div>
    <label class="check" style="padding:0"><input type="checkbox" id="urg" data-c="urg" ${d.urg?'checked':''}><span>Intervention urgente demandée par le client</span></label>
    <button class="link" data-a="saveModel">Enregistrer ce devis comme modèle</button>`,
@@ -1322,7 +1324,7 @@ const A={
     <div class="label">Pièces et fournitures</div><div class="list">${row('pickModel',I.doc,'Pièces et modèles','Serrures, cylindres, poignées, avec pose et déplacement')}${row('pickProd',I.box,'Catalogue complet','Choisir une référence pièce par pièce')}${canEdit()?row('freeLine',I.pen,'Ligne libre','Écrire une ligne et son prix'):''}</div>
     <button class="btn ghost" data-a="closeSheet">Fermer</button>`); },
  addPresta:k=>{ A.presta(k); A.addMenu(); },
- tvaRed:v=>{ const d=dossier(), on=v==='1'; if((d.tvaRed!==false)===on) return; d.tvaRed=on; d.lines.forEach(l=>{ if(on&&(l.tva??10)===20) l.tva=10; }); render(); toast(on?'TVA à 10 % sur ce devis':'TVA à 20 % sur ce devis'); },
+ tvaRed:v=>{ const d=dossier(), on=v==='1'; if(tvaRedOn(d)===on) return; d.tvaRed=on; d.lines.forEach(l=>{ if(on&&(l.tva??10)===20) l.tva=10; }); render(); toast(on?'TVA à 10 % sur ce devis':'TVA à 20 % sur ce devis'); },
  etatAdd:i=>{ const o=curObs(), x=ETATS[+i], cur=(o.etat||'').trim(); o.etat=cur.includes(x)?cur.replace(x,'').replace(/^[\s.]+|[\s.]+$/g,'').replace(/\.\s*\./g,'.').trim():(cur?cur.replace(/\.$/,'')+'. ':'')+x; render(); },
  assignLater:()=>{ const d=dossier(), i=S.dossiers.indexOf(d); if(i>=0&&!d.lines.length&&!d.devNo) S.dossiers.splice(i,1); S.stack=S.stack.filter(x=>x.view!=='flow'||x.did!==d.id); back(); toast('Client gardé, sans intervention pour l’instant'); },
  noPhoto:()=>{ dossier().noPhoto=true; render(true); toast('Devis à distance : pas de photo demandée'); },

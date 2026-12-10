@@ -1120,7 +1120,7 @@ V.gamme=()=>{ const g=G.get(S.gk); const desc=g.items.find(p=>p.description)?.de
 
 V.review=()=>{ const p=CAT[S.review], v=S.valid[p.id], n=Object.keys(S.valid).length, f=flag(p);
   return {title:'Valider les produits',back:true,html:`<div class="row between"><b class="h2">${n} / ${CAT.length} validés</b><span class="small muted">Produit ${S.review+1}</span></div><div class="prog"><i style="width:${n/CAT.length*100}%"></i></div>
-  ${pimg(p.photo,'big')}<div><div class="label">${esc(p.marque)} · ${esc(p.gamme||p.section)} · page ${p.page}</div></div>
+  ${pimg(photoOf(p),'big')}<div><div class="label">${esc(p.marque)} · ${esc(p.gamme||p.section)} · page ${p.page}</div></div>
   ${f?`<div class="card warn"><b class="small">${I.alert.replace('<svg','<svg style="width:15px;height:15px;vertical-align:-2px"')} Point à vérifier</b><div class="small">${f}</div></div>`:''}
   <label class="field"><span>Désignation affichée au client</span><input class="in" id="rv-des" value="${esc(v?.des||[p.designation,p.finition].filter(Boolean).join(' · '))}"></label>
   ${p.prixHT==null?'':`<div class="card"><div class="row between"><span class="small">Prix du catalogue</span><span class="ht">${eur(p.prixHT)} <small>HT</small></span></div></div>`}
@@ -1182,12 +1182,14 @@ function recapScr(d){ const c=client(d.cid), ph=[...d.avant,...d.apres];
    foot:`<button class="btn" data-a="askAvis">${d.avisAt?'Avis demandé le '+fdate(d.avisAt):'Demander un avis Google'}</button><button class="btn ghost" data-a="react">Réactiver l’intervention</button>`}; }
 function notifCards(){ return (S.notifs||[]).map((n,i)=>`<div class="card warn"><div class="row between"><b class="small">${esc(n.txt)}</b>${n.ex?exTag:''}</div><div class="small muted">${fdate(n.at)} à ${ftime(n.at)}</div><div class="btns"><button class="btn ghost sm" data-a="notifOk" data-v="${i}">C’est vu</button><button class="btn dark sm" data-a="notifOpen" data-v="${i}">Ouvrir</button></div></div>`).join(''); }
 /* Import des prix du fournisseur : un fichier (colonnes id ; chrono ; référence ; prix public HT ; prix pro HT) rempli à partir du compte de Dylan. Les prix restent sur cet appareil, visibles dans la vue Dylan seulement. */
+/* Photo d'un produit : celle relevée chez le fournisseur si elle a été importée, sinon celle du catalogue. */
+const photoOf=p=>((S.sup||{})[p.id]||{}).img||p.photo;
 function supParse(txt){ const L=String(txt).replace(/^\ufeff/,'').split(/\r?\n/).filter(x=>x.trim()); if(L.length<2) return {n:0,err:'Le fichier est vide'};
   const cut=l=>{ const o=[]; let c='',q=false; for(let i=0;i<l.length;i++){ const ch=l[i]; if(q){ if(ch==='"'&&l[i+1]==='"'){ c+='"'; i++; } else if(ch==='"') q=false; else c+=ch; } else if(ch==='"') q=true; else if(ch===';'||ch==='\t'||(ch===','&&sep===',')){ o.push(c); c=''; } else c+=ch; } o.push(c); return o.map(x=>x.trim()); };
-  const sep=L[0].includes(';')?';':L[0].includes('\t')?'\t':','; const H=cut(L[0]).map(h=>h.toLowerCase()), ix=k=>H.findIndex(h=>h.includes(k)), I0=ix('id'), Ic=ix('chrono'), Ir=ix('reference'), Ip=ix('public'), Io=ix('pro'), Iu=ix('url');
+  const sep=L[0].includes(';')?';':L[0].includes('\t')?'\t':','; const H=cut(L[0]).map(h=>h.toLowerCase()), ix=k=>H.findIndex(h=>h.includes(k)), I0=ix('id'), Ic=ix('chrono'), Ir=ix('reference'), Ip=ix('public'), Io=ix('pro'), Im=ix('image'), Iu=H.findIndex(h=>h==='url'||(h.includes('url')&&!h.includes('image')));
   if(I0<0||(Ic<0&&Io<0&&Ip<0)) return {n:0,err:'Colonnes attendues : id, chrono, prix_public_ht, prix_pro_ht'};
   const nb=s=>{ const n=parseFloat(String(s||'').replace(/\s/g,'').replace('€','').replace(',','.')); return isFinite(n)&&n>0?Math.round(n*100)/100:null; }; let n=0, unk=0; S.sup=S.sup||{};
-  L.slice(1).forEach(l=>{ const c=cut(l), id=c[I0]; if(!CAT.some(p=>p.id===id)){ unk++; return; } const e={chrono:Ic>=0?c[Ic]:'',ref:Ir>=0?c[Ir]:'',pub:Ip>=0?nb(c[Ip]):null,pro:Io>=0?nb(c[Io]):null,url:Iu>=0?c[Iu]:''}; if(!e.chrono&&e.pub==null&&e.pro==null) return; S.sup[id]=e; n++; });
+  L.slice(1).forEach(l=>{ const c=cut(l), id=c[I0]; if(!CAT.some(p=>p.id===id)){ unk++; return; } const e={chrono:Ic>=0?c[Ic]:'',ref:Ir>=0?c[Ir]:'',pub:Ip>=0?nb(c[Ip]):null,pro:Io>=0?nb(c[Io]):null,url:Iu>=0?c[Iu]:'',img:Im>=0&&/^https:\/\//.test(c[Im]||'')?c[Im]:''}; if(!e.chrono&&e.pub==null&&e.pro==null&&!e.img) return; S.sup[id]=e; n++; });
   return {n,unk}; }
 V.sup=()=>{ const N=Object.keys(S.sup||{}).length, P=Object.values(S.sup||{}).filter(x=>x.pro!=null).length;
   return {title:'Prix du fournisseur',back:true,html:`<div class="note">Importe ici le fichier rempli à partir de ton compte fournisseur : codes chrono, prix publics et prix professionnels. Tu n’as plus à les taper un par un.</div>
@@ -1362,7 +1364,7 @@ const A={
  pickProd:()=>{ S.pick=true; go('cat'); },
  gamme:v=>go('gamme',{gk:v}), brand:v=>{S.brand=v; render()}, type:v=>{S.type=v; render()},
  addProd:id=>{ const p=CAT.find(x=>x.id===id), v=S.valid[id];
-   if(!canEdit()){ const d=dossier(); d.lines.push({kind:'produit',key:id,label:`${p.marque} ${p.gamme||''} — ${v?.des||p.designation}${p.finition?' · '+p.finition:''}`.replace(/\s+/g,' ')+'\nFourniture et pose',detail:'',qty:1,ht:v?v.prix:null,achat:v?.achat,tva:10,rem:0,pu:null,photo:p.photo}); while(S.view!=='flow'&&S.stack.length){ Object.assign(S,S.stack.pop()); } S.pick=false; render(); return toast(v?'Produit ajouté au devis':'Produit ajouté : prix à fixer par Dylan'); }
+   if(!canEdit()){ const d=dossier(); d.lines.push({kind:'produit',key:id,label:`${p.marque} ${p.gamme||''} — ${v?.des||p.designation}${p.finition?' · '+p.finition:''}`.replace(/\s+/g,' ')+'\nFourniture et pose',detail:'',qty:1,ht:v?v.prix:null,achat:v?.achat,tva:10,rem:0,pu:null,photo:photoOf(p)}); while(S.view!=='flow'&&S.stack.length){ Object.assign(S,S.stack.pop()); } S.pick=false; render(); return toast(v?'Produit ajouté au devis':'Produit ajouté : prix à fixer par Dylan'); }
    lineSheet('p:'+id,{label:`${p.marque} ${p.gamme||''} — ${v?.des||p.designation}${p.finition?' · '+p.finition:''}`.replace(/\s+/g,' ')+'\nFourniture et pose',ht:v?.prix,achat:v?.achat,qty:1,tva:10,rem:0},p.prixHT==null?'':'Prix du catalogue fournisseur : '+eur(p.prixHT)+' HT. Le prix client reste à saisir.'); },
  freeLine:()=>lineSheet('new',{label:'',qty:1,tva:10,rem:0}),
  editLine:i=>lineSheet(i,dossier().lines[i]),

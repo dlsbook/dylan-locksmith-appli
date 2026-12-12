@@ -1144,8 +1144,8 @@ V.review=()=>{ const p=CAT[S.review], v=S.valid[p.id], n=Object.keys(S.valid).le
 
 /* ---------- Plus ---------- */
 V.more=()=>({title:'Plus',html:`<div class="label">Vue affichée</div><div class="seg" role="group" aria-label="Vue affichée"><button data-a="role" data-v="boss" aria-pressed="${S.role==='boss'}">Dylan</button><button data-a="role" data-v="tech" aria-pressed="${S.role==='tech'}">Technicien</button></div><div class="list">
-  ${[...(S.role==='boss'?[['techs','Techniciens et droits','Qui peut modifier les prix',I.users]]:[]),...(S.role==='tech'?[['soc','Ma société',dosSum(TECHS[0]).txt,I.shield],['docs','Mes documents','Devis, factures et attestations de mes interventions',I.doc]]:[]),['models','Pièces et devis modèles',`${S.models.length} devis tout prêts`,I.pen],...(S.role==='boss'?[['mails','E-mails envoyés',`${pl((S.mails||[]).length,'envoi')} · toi et tes techniciens`,I.send]]:[]),['unpaid',S.role==='tech'?'Mes factures non payées':'Factures non payées',`${pl(unpaid().length,'facture')} à suivre, relances`,I.alert],['compta','Comptabilité','Chiffres du mois et fichiers pour ton comptable',I.doc],['tarifs','Prix des prestations','Ceux de ton site, relus le 29/11/2026',I.key],...(S.role==='boss'?[['sup','Prix du fournisseur',`${Object.keys(S.sup||{}).length} produits importés`,I.box]]:[]),['review','Valider le catalogue',`${Object.keys(S.valid).length} / ${CAT.length} produits validés`,I.box],['vigil','À vérifier avant la vraie appli','Paiement, factures, signature',I.alert],['about','À propos de cette maquette','Ce qui est simulé',I.doc],['wipe','Effacer les données de cet appareil','Revenir aux exemples de départ',I.trash]]
-   .filter(x=>S.role==='boss'||!['compta','review','vigil','wipe','mails','sup'].includes(x[0]))
+  ${[...(S.role==='boss'?[['techs','Techniciens et droits','Qui peut modifier les prix',I.users]]:[]),...(S.role==='tech'?[['soc','Ma société',dosSum(TECHS[0]).txt,I.shield],['docs','Mes documents','Devis, factures et attestations de mes interventions',I.doc]]:[]),['models','Pièces et devis modèles',`${S.models.length} devis tout prêts`,I.pen],...(S.role==='boss'?[['mails','E-mails envoyés',`${pl((S.mails||[]).length,'envoi')} · toi et tes techniciens`,I.send]]:[]),['unpaid',S.role==='tech'?'Mes factures non payées':'Factures non payées',`${pl(unpaid().length,'facture')} à suivre, relances`,I.alert],['compta','Comptabilité','Chiffres du mois et fichiers pour ton comptable',I.doc],['tarifs','Prix des prestations','Ceux de ton site, relus le 29/11/2026',I.key],...(S.role==='boss'?[['sup','Prix du fournisseur',`${Object.keys(S.sup||{}).length} produits importés`,I.box]]:[]),['review','Valider le catalogue',`${Object.keys(S.valid).length} / ${CAT.length} produits validés`,I.box],...(S.role==='boss'?[['bk','Sauvegarder mes prix',`${Object.keys(S.valid).length} prix de vente · à garder dans un fichier`,I.shield]]:[]),['vigil','À vérifier avant la vraie appli','Paiement, factures, signature',I.alert],['about','À propos de cette maquette','Ce qui est simulé',I.doc],['wipe','Effacer les données de cet appareil','Revenir aux exemples de départ',I.trash]]
+   .filter(x=>S.role==='boss'||!['compta','review','vigil','wipe','mails','sup','bk'].includes(x[0]))
    .map(x=>`<button class="item" data-a="nav" data-v="${x[0]}"><span class="ic">${x[3]}</span><span><b>${x[1]}</b><span class="m">${x[2]}</span></span><span class="chev">${I.chev}</span></button>`).join('')}</div>`});
 V.atts=()=>({title:'Modèles d’attestations',back:true,html:`<div class="note">Textes proposés, à relire par Dylan. Ils se remplissent tout seuls avec le client, l’adresse et la date.</div>
   ${ATT.map(a=>`<div class="card"><b>${a.t}</b><div class="small">« Je soussigné, Dylan Lévy, président de la société BATI PROSERVICE (Dylan Locksmith), artisan serrurier, atteste ${a.b} »</div></div>`).join('')}
@@ -1210,6 +1210,12 @@ V.sup=()=>{ const N=Object.keys(S.sup||{}).length, P=Object.values(S.sup||{}).fi
   <button class="btn ghost" data-a="supPaste">Importer le texte collé</button>
   ${N?'<button class="btn ghost sm" data-a="supClear">Effacer les prix importés</button>':''}
   <div class="note">Ces prix restent sur cet appareil et ne sont visibles que dans ta vue. Ils remplissent tout seuls « Mon prix d’achat » et « Code chrono » dans « Valider le catalogue » ; le prix de vente, c’est toujours toi qui le fixes.</div>`}; };
+V.bk=()=>{ const n=Object.keys(S.valid).length, m=Object.keys(S.sup||{}).length;
+  return {title:'Sauvegarder mes prix',back:true,html:`<div class="note">Tes prix sont gardés dans ce navigateur, sur cet appareil seulement. Un fichier de sauvegarde te permet de les retrouver si le navigateur les perd, et de les copier sur un autre appareil.</div>
+  <div class="card ${n?'hl':''}"><b>${n} prix de vente enregistré${n>1?'s':''}</b><div class="small muted">${m} prix du fournisseur importé${m>1?'s':''} · prix de tes devis modèles compris</div></div>
+  <button class="btn dark" data-a="bkSave">${I.shield} Enregistrer le fichier de sauvegarde</button>
+  <label class="btn ghost" style="cursor:pointer">${I.plus} Reprendre une sauvegarde<input type="file" accept=".json,application/json,text/plain" data-bkfile hidden></label>
+  <div class="note">Reprendre une sauvegarde ajoute les prix du fichier à ceux de cet appareil ; pour un même produit, c’est le prix du fichier qui est gardé. Ce fichier contient tes prix d’achat : garde-le pour toi.</div>`}; };
 function acctCard(){ const a=ACCT[S.role]; return `<div class="card"><div class="row between"><div class="row"><span class="ico" style="border-radius:50%;background:var(--navy);color:var(--yellow);font-weight:700">${a[0][0]}</span><div><b>${a[0]}</b><div class="small muted">${a[1]}</div><div class="small muted">${a[2]}</div></div></div></div><div class="small muted">Données partagées entre les téléphones : à jour · simulé</div><button class="btn ghost sm" data-a="logout">Se déconnecter</button></div>`; }
 V.login=()=>{ const k=S.lgAs||'boss', a=ACCT[k], t=k==='tech';
   return {title:'Connexion',fit:true,html:`
@@ -1355,7 +1361,7 @@ const A={
  modelPricesOk:id=>{ const m=S.models.find(x=>x.id===id), all=$('#mp-all').checked; m.lines.forEach((l,i)=>{ const v=$('#mp-v-'+i); if(!v) return; l.ht=num(v.value); const a=$('#mp-a-'+i); if(a){ const n=num(a.value); if(n!=null) l.achat=n; else delete l.achat; }
      if(all&&(l.role==='p'||l.role==='d')&&l.ht!=null) S.models.forEach(o=>o.lines.forEach(x=>{ if(x.role===l.role&&x.label===l.label) x.ht=l.ht; })); });
    delete m.prop; sheet(''); render(); toast('Prix enregistrés'); },
- wipeOk:()=>{ clearTimeout(saveT); try{ localStorage.removeItem(STORE); }catch(e){} window.saveSoon=()=>{}; location.reload(); },
+ wipeOk:()=>{ clearTimeout(saveT); try{ localStorage.removeItem(STORE); localStorage.removeItem(PSTORE); }catch(e){} window.saveSoon=()=>{}; location.reload(); },
  back, tab:v=>tab(v), role:v=>{ S.role=v; tab('home'); },
  assign:v=>{ const d=dossier(); d.tech=v; d.acc=v==='dylan'?'ok':'pending'; render(true); toast(v==='dylan'?'Intervention pour toi':'Intervention envoyée à '+tech(v).nom+' (simulé)'); },
  unassign:()=>{ const d=dossier(); d.tech=null; d.acc=null; render(true); },
@@ -1454,6 +1460,7 @@ const A={
  editDevOk:id=>{ const d=S.dossiers.find(x=>x.id===id); d.sig1=null; d.sig2=null; d.recu=false; sheet(''); S.present=null; S.ftab=null; d.step=1; if(S.view!=='flow'||S.did!==d.id) go('flow',{did:d.id}); else render(true); toast('Devis ouvert en modification'); },
  askAvis:()=>{ const d=dossier(); A.msg(d.cid); A.msgK('avis'); },
  supPaste:()=>{ const r=supParse($('#sup-txt').value); render(); toast(r.err?r.err:r.n+' produit'+(r.n>1?'s':'')+' importé'+(r.n>1?'s':'')+(r.unk?' · '+r.unk+' ligne'+(r.unk>1?'s':'')+' sans produit correspondant':'')); },
+ bkSave:()=>{ const d=new Date(), a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(prixPack(),null,1)],{type:'application/json'})); a.download='mes-prix-dylan-locksmith-'+d.toISOString().slice(0,10)+'.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); toast('Fichier de sauvegarde enregistré'); },
  supClear:()=>{ S.sup={}; render(); toast('Prix importés effacés'); },
  sendAll:()=>{ const d=dossier(); d.sent=true; logMail(d,[d.factNo?'Facture '+d.factNo:'',d.devNo?'devis '+d.devNo:'',d.att&&d.att.k?'attestation':''].filter(Boolean).join(', ').replace(/^./,x=>x.toUpperCase())||'Documents'); render(true); toast('Envoi simulé : rien n’a été envoyé'); },
  rvGo:n=>{ S.review=(S.review+ +n+CAT.length)%CAT.length; render(true); },
@@ -1488,15 +1495,28 @@ document.addEventListener('pointerdown',e=>{ const g=e.target.closest&&e.target.
 document.addEventListener('pointermove',e=>{ if(!drag) return; const dy=e.clientY-drag.y0, c=drag.rows[drag.from]+dy; drag.el.style.transform='translateY('+dy+'px)'; drag.to=drag.rows.filter((m,j)=>j!==drag.from&&m<c).length; });
 const dragEnd=()=>{ if(!drag) return; const {from,to}=drag, L=dossier().lines; drag=null; if(to!==from){ const [x]=L.splice(from,1); L.splice(to,0,x); } render(); };
 document.addEventListener('pointerup',dragEnd); document.addEventListener('pointercancel',dragEnd);
+document.addEventListener('change',e=>{ const t=e.target; if(!(t.dataset&&t.dataset.bkfile!=null)) return; const f=t.files&&t.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ let k; try{ k=JSON.parse(r.result); }catch(x){ k=null; }
+  if(!k||k.type!=='dl-prix'||typeof k.valid!=='object') return toast('Ce fichier n’est pas une sauvegarde de prix');
+  const n=Object.keys(k.valid).length; let o; try{ o=JSON.parse(snapshot(true)); }catch(x){ return toast('Reprise impossible'); }
+  o.valid={...o.valid,...k.valid}; o.sup={...(o.sup||{}),...(k.sup||{})}; if(k.prices) o.prices={...(o.prices||{}),...k.prices}; if(Array.isArray(k.mine)) o.mine=[...k.mine,...(o.mine||[]).filter(m=>!k.mine.some(x=>x.id===m.id))];
+  clearTimeout(saveT); window.saveSoon=()=>{}; try{ localStorage.setItem(STORE,JSON.stringify(o)); localStorage.setItem(PSTORE,JSON.stringify({type:'dl-prix',valid:o.valid,sup:o.sup,prices:o.prices,mine:o.mine})); }catch(x){ return toast('Pas assez de place sur cet appareil'); }
+  alert(n+' prix repris. L’appli va se recharger.'); location.reload(); }; r.readAsText(f); });
 document.addEventListener('change',e=>{ const t=e.target; if(!(t.dataset&&t.dataset.supfile!=null)) return; const f=t.files&&t.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ const x=supParse(r.result); render(); toast(x.err?x.err:x.n+' produit'+(x.n>1?'s':'')+' importé'+(x.n>1?'s':'')+(x.unk?' · '+x.unk+' ligne'+(x.unk>1?'s':'')+' sans produit correspondant':'')); }; r.readAsText(f); });
 document.addEventListener('toggle',e=>{ const k=e.target.dataset&&e.target.dataset.dd; if(k) S.dd[k]=e.target.open; },true);
 /* ---------- Mémoire de l'appareil ----------
    Tout ce qui est saisi (clients, dossiers, prix, droits) est gardé sur ce téléphone, pour ne rien perdre quand l'appli se ferme ou se met à jour. Rien ne part sur Internet. */
 const STORE='dl-devis-etat-1';
+/* Les prix saisis par Dylan sont aussi gardés dans une deuxième copie, à part : si l'état principal est perdu ou effacé par une erreur, ils reviennent tout seuls. */
+const PSTORE='dl-devis-prix-1';
+function prixPack(){ const o=JSON.parse(snapshot(true)); return {type:'dl-prix',date:new Date().toISOString(),valid:o.valid||{},sup:o.sup||{},prices:o.prices||{},mine:o.mine||[]}; }
+function prixKeep(){ try{ if(Object.keys(S.valid).length||Object.keys(S.sup||{}).length) localStorage.setItem(PSTORE,JSON.stringify(prixPack())); }catch(e){} }
+function prixBack(){ let k; try{ k=JSON.parse(localStorage.getItem(PSTORE)||'null'); }catch(e){ return; } if(!k||typeof k.valid!=='object') return;
+  if(!Object.keys(S.valid).length&&Object.keys(k.valid).length) S.valid=k.valid;
+  if(!Object.keys(S.sup||{}).length&&k.sup&&Object.keys(k.sup).length) S.sup=k.sup; }
 function snapshot(light){ return JSON.stringify({v:1,clients:S.clients,dossiers:light?S.dossiers.map(d=>({...d,avant:[],apres:[]})):S.dossiers,reqs:S.reqs,valid:S.valid,nDev:S.nDev,nFac:S.nFac,online:S.online,sup:S.sup||{},notifs:S.notifs||[],mails:S.mails,dos:TECHS.map(t=>t.dos),role:S.role,auth:S.auth&&S.auth.keep?S.auth:null,blocked:TECHS.map(t=>!!t.blocked),rights:TECHS.map(t=>!!t.canPrice),
   prices:Object.fromEntries(S.models.filter(m=>m.lines.some(l=>l.ht!=null||l.achat!=null)).map(m=>[m.id,m.lines.map(l=>[l.ht??null,l.achat??null])])),
   mine:S.models.filter(m=>/^m\d{6,}$/.test(m.id)),nav:{view:S.view,did:S.did,cidV:S.cidV,docK:S.docK,gk:S.gk,docTab:S.docTab,stack:S.stack,pick:S.pick}}); }
-let saveT; function saveSoon(){ clearTimeout(saveT); saveT=setTimeout(()=>{ try{ localStorage.setItem(STORE,snapshot()); }catch(e){ try{ localStorage.setItem(STORE,snapshot(true)); }catch(e2){} } },250); }
+let saveT; function saveSoon(){ clearTimeout(saveT); saveT=setTimeout(()=>{ prixKeep(); try{ localStorage.setItem(STORE,snapshot()); }catch(e){ try{ localStorage.setItem(STORE,snapshot(true)); }catch(e2){} } },250); }
 function restore(){ let o; try{ o=JSON.parse(localStorage.getItem(STORE)||'null',(k,v)=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v)?new Date(v):v); }catch(e){ return; }
   if(!o||o.v!==1||!Array.isArray(o.clients)||!Array.isArray(o.dossiers)) return;
   try{ S.clients=o.clients; S.dossiers=o.dossiers; S.reqs=o.reqs||[]; S.valid=o.valid||{}; S.nDev=o.nDev||S.nDev; S.nFac=o.nFac||S.nFac; S.online=o.online!==false; S.role=o.role==='tech'?'tech':'boss';
@@ -1505,7 +1525,7 @@ function restore(){ let o; try{ o=JSON.parse(localStorage.getItem(STORE)||'null'
     Object.entries(o.prices||{}).forEach(([id,P])=>{ const m=S.models.find(x=>x.id===id); if(!m) return; P.forEach((p,i)=>{ const l=m.lines[i]; if(!l||l.kind!=='libre') return; if(p[0]!=null) l.ht=p[0]; if(p[1]!=null) l.achat=p[1]; }); delete m.prop; });
     const n=o.nav||{}; if(n.view&&V[n.view]&&(!['flow','attc'].includes(n.view)||S.dossiers.some(d=>d.id===n.did))&&(n.view!=='client'||S.clients.some(c=>c.id===n.cidV))&&(n.view!=='doc')&&(n.view!=='gamme'||G.has(n.gk))){ Object.assign(S,{view:n.view,did:n.did,cidV:n.cidV,docK:n.docK,gk:n.gk,docTab:n.docTab||'devis',stack:Array.isArray(n.stack)?n.stack:[],pick:!!n.pick}); if(n.view==='newc') S.view='home'; }
   }catch(e){} }
-restore(); importPaid();
+restore(); prixBack(); importPaid();
 /* En cas d'erreur d'affichage, on ne supprime plus rien : l'état est mis de côté dans une copie de secours avant de repartir à zéro. */
 try{ render(true); }catch(e){ try{ const old=localStorage.getItem(STORE); if(old){ localStorage.setItem(STORE+'-secours',old); localStorage.removeItem(STORE); location.reload(); } }catch(e2){} }
 </script>

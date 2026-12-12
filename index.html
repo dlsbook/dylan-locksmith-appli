@@ -1506,7 +1506,8 @@ function restore(){ let o; try{ o=JSON.parse(localStorage.getItem(STORE)||'null'
     const n=o.nav||{}; if(n.view&&V[n.view]&&(!['flow','attc'].includes(n.view)||S.dossiers.some(d=>d.id===n.did))&&(n.view!=='client'||S.clients.some(c=>c.id===n.cidV))&&(n.view!=='doc')&&(n.view!=='gamme'||G.has(n.gk))){ Object.assign(S,{view:n.view,did:n.did,cidV:n.cidV,docK:n.docK,gk:n.gk,docTab:n.docTab||'devis',stack:Array.isArray(n.stack)?n.stack:[],pick:!!n.pick}); if(n.view==='newc') S.view='home'; }
   }catch(e){} }
 restore(); importPaid();
-try{ render(true); }catch(e){ try{ localStorage.removeItem(STORE); }catch(e2){} location.reload(); }
+/* En cas d'erreur d'affichage, on ne supprime plus rien : l'état est mis de côté dans une copie de secours avant de repartir à zéro. */
+try{ render(true); }catch(e){ try{ const old=localStorage.getItem(STORE); if(old){ localStorage.setItem(STORE+'-secours',old); localStorage.removeItem(STORE); location.reload(); } }catch(e2){} }
 </script>
 
 <script>/* Mise à jour : l'appli vérifie s'il existe une nouvelle version à l'ouverture et à chaque retour au premier plan. Comme tout est gardé sur l'appareil, elle se recharge toute seule, sauf si une fenêtre de saisie est ouverte : dans ce cas un bandeau le propose. */

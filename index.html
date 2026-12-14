@@ -983,16 +983,18 @@ S.models.forEach(m=>{ const ph={v1:'cat/vachette-5000.jpg',v2:'cat/vachette-5000
 const thumb=ph=>ph?`<span class="pimg sm" style="width:56px"><img src="${esc(ph)}" alt="" loading="lazy" onerror="this.remove()"></span>`:`<span class="pimg sm" style="width:56px">${I.key}</span>`;
 /* Phrases de main-d'œuvre adaptées au type de remplacement (demande de Dylan, 1er décembre 2026). Les cylindres gardent la phrase de son appli actuelle. */
 (()=>{ const E='\nRéglages et essais avec le client', P={
-  v:'Forfait de dépose de l’ancienne serrure et pose de la serrure 3 points en applique\nFixation du coffre, des tringles et des gâches'+E,
+  v:'Forfait de dépose de l’ancienne serrure et pose de la serrure 3 points à larder\nFixation du coffre, de la têtière et des gâches'+E,
+  v5:'Forfait de dépose de l’ancienne serrure et pose de la serrure 5 points à larder\nFixation du coffre, de la têtière et des gâches'+E,
   h:'Forfait de dépose de l’ancienne serrure et pose de la serrure carénée\nMise à la hauteur de la porte, fixation du coffre, des capots et des gâches'+E,
   b:'Forfait de dépose de l’ancien mécanisme et pose du montage à blanc dans la porte blindée'+E,
   ss:'Forfait de dépose de l’ancienne serrure et pose de la serrure Sans Souci'+E,
   pp:'Forfait de pose du protecteur de cylindre\nAjustement et essais avec le client',
   s:'Forfait de dépose de l’ancienne poignée et pose de l’ensemble blindé'+E };
-  S.models.forEach(m=>{ const l=m.lines.find(x=>x.role==='p'); if(!l) return; const k=/^b[78]$/.test(m.id)?'ss':/^pp\d/.test(m.id)?'pp':(m.id.match(/^([vhbs])\d+$/)||[])[1]; if(P[k]) l.label=P[k]; }); })();
+  S.models.forEach(m=>{ const l=m.lines.find(x=>x.role==='p'); if(!l) return; const k=/^v[34]$/.test(m.id)?'v5':/^b[78]$/.test(m.id)?'ss':/^pp\d/.test(m.id)?'pp':(m.id.match(/^([vhbs])\d+$/)||[])[1]; if(P[k]) l.label=P[k]; }); })();
 /* Prix donnés par Dylan le 1er décembre 2026 (HT). Carénées Sésame : fourniture SR 1290, Y8 990. Toutes les carénées : dépose et pose 276,36, déplacement 60. Poignées Salomé : fourniture 190, toutes références. */
 (()=>{ const set=(id,f,p,d)=>{ const m=S.models.find(x=>x.id===id); if(!m||m.lines.length!==3) return; const L=m.lines; if(f!=null) L[0].ht=f; if(p!=null) L[1].ht=p; if(d!=null) L[2].ht=d; if(L.every(l=>l.ht!=null)) delete m.prop; };
-  set('h1',1290,276.36,60); set('h2',780,276.36,60); /* 780 : prix de vente HT confirmé par Dylan le 1er décembre 2026 (il avait d'abord dit 990) */ set('h3',null,276.36,60); ['s1','s2','s3'].forEach(id=>set(id,190)); })();
+  set('h1',1290,276.36,60); set('h2',780,276.36,60); /* 780 : prix de vente HT confirmé par Dylan le 1er décembre 2026 (il avait d'abord dit 990) */ set('h3',null,276.36,60); ['s1','s2','s3'].forEach(id=>set(id,190));
+  /* Vachette 5900 SPN2 : pose au même forfait que la carénée (276,36), demande de Dylan du 14 décembre 2026. */ set('v4',null,276.36,60); })();
 /* Photos du fournisseur par couleur pour les carénées Sésame. */
 [['h1','p04-01','p04-02'],['h2','p04-03','p04-04']].forEach(([id,a,z])=>{ const m=S.models.find(x=>x.id===id); if(!m) return; m.optPh={blanche:SUP_BASE[a].img,marron:SUP_BASE[z].img}; m.photo=m.optPh.blanche; m.lines[0].photo=m.photo; });
 /* Demande de Dylan (1er décembre 2026) : une référence « grande hauteur » pour chaque carénée. Standard = porte jusqu'à 2,50 m, grande hauteur = jusqu'à 3 m. Prix de la grande hauteur à saisir. */

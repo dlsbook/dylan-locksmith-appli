@@ -977,6 +977,8 @@ S.models.forEach(m=>{ const k=MPH[m.id]; if(!k) return; const p=CAT.find(x=>x.ma
 /* Photo de la carénée Sésame SR choisie par Dylan sur le site de son fournisseur (1er décembre 2026). */
 S.models.forEach(m=>{ if(m.id==='h1'){ m.photo='cat/heracles-sesame-sr.jpg'; m.lines[0].photo=m.photo; } });
 /* Photo de la Vachette 5000 Trilock fournie par Dylan (lien d'un revendeur, 1er décembre 2026). */
+/* Prix d'achat dictés par Dylan, qu'il a autorisé à intégrer ici (14 décembre 2026). Visibles seulement dans sa vue. */
+{ const AC={v4:189}; S.models.forEach(m=>{ if(AC[m.id]!=null&&m.lines[0].achat==null) m.lines[0].achat=AC[m.id]; }); }
 S.models.forEach(m=>{ const ph={v1:'cat/vachette-5000.jpg',v2:'cat/vachette-5000.jpg',v3:'cat/vachette-5900.jpg',v4:'cat/vachette-5900.jpg'}[m.id]; if(ph){ m.photo=ph; m.lines[0].photo=ph; } });
 const thumb=ph=>ph?`<span class="pimg sm" style="width:56px"><img src="${esc(ph)}" alt="" loading="lazy" onerror="this.remove()"></span>`:`<span class="pimg sm" style="width:56px">${I.key}</span>`;
 /* Phrases de main-d'œuvre adaptées au type de remplacement (demande de Dylan, 1er décembre 2026). Les cylindres gardent la phrase de son appli actuelle. */

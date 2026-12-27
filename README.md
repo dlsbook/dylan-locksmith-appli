@@ -1,5 +1,8 @@
-# Dylan Locksmith · Devis et factures (maquette)
+# Dylan Locksmith · Devis et factures
 
-Maquette installable de l'appli de devis et factures de Dylan Locksmith.
+Appli installable de devis et factures. Deux modes, selon `config.js` :
 
-Rien n'est branché : aucun paiement, aucun e-mail, aucun appel. Tous les clients, techniciens et documents sont des exemples. Les prix du catalogue fournisseur ne figurent pas dans cette version.
+- **sans adresse de serveur** (réglage actuel) : maquette d'exemple, rien n'est branché ;
+- **avec une adresse Supabase** : vrais comptes, rôle Dylan ou technicien fixé côté serveur, données partagées. Mise en service : `supabase/LISEZMOI.md`.
+
+Paiements et e-mails sont simulés dans les deux cas. Ce dépôt est public : ni prix d'achat, ni prix fournisseur, ni clé secrète ici.

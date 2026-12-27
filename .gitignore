@@ -1,0 +1,4 @@
+node_modules/
+*prix-fournisseur*
+mes-prix-*.json
+.env*
